@@ -149,3 +149,13 @@ document.querySelectorAll('.copy').forEach(b => b.onclick = async () => { try { 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (window.top !== window.self) { document.body.replaceChildren(); throw new Error('framed'); } // clickjacking guard
 startup();
+
+// AI label setting (non-secret, kept locally)
+(() => {
+  let st = { on: true, size: 'small', pos: 'tr' };
+  try { const v = JSON.parse(localStorage.getItem('aivt_label') || '{}'); if (typeof v.on === 'boolean') st.on = v.on; if (['small', 'medium', 'large'].includes(v.size)) st.size = v.size; if (['tr', 'tl', 'br', 'bl'].includes(v.pos)) st.pos = v.pos; } catch (e) { }
+  const on = $('lab-on'), sz = $('lab-size'), ps = $('lab-pos'), note = $('lab-note');
+  on.value = st.on ? '1' : '0'; sz.value = st.size; ps.value = st.pos;
+  const apply = () => { st = { on: on.value === '1', size: sz.value, pos: ps.value }; Render.setLabel(st); note.hidden = st.on; try { localStorage.setItem('aivt_label', JSON.stringify(st)); } catch (e) { } };
+  [on, sz, ps].forEach(e => e.addEventListener('change', apply)); apply();
+})();

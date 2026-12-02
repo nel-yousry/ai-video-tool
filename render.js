@@ -35,11 +35,16 @@ const Render = (() => {
     for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur); return lines;
   }
+  const LABEL = { on: true, size: 'small', pos: 'tr' };
+  function setLabel(o) { Object.assign(LABEL, o); }
   function aiBadge(g) {
-    g.save(); g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 30px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
-    const t = 'AI · مُنتَج بالذكاء الاصطناعي', w = g.measureText(t).width + 36, x = W - w - 24, y = 70;
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect ? g.roundRect(x, y - 24, w, 48, 24) : g.rect(x, y - 24, w, 48); g.fill();
-    g.fillStyle = '#fff'; g.fillText(t, x + w / 2, y + 1); g.restore();
+    if (!LABEL.on) return;
+    const fs = { small: 22, medium: 30, large: 40 }[LABEL.size] || 22, m = Math.round(fs * 0.9), ph = Math.round(fs * 0.45), h = fs + ph * 2;
+    g.save(); g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${fs}px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif`;
+    const t = 'ذكاء اصطناعي', w = g.measureText(t).width + fs * 1.2;
+    const x = LABEL.pos.endsWith('l') ? m : W - w - m, y = LABEL.pos.startsWith('t') ? m + 40 : H - h - m - 40;
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, h / 2) : g.rect(x, y, w, h); g.fill();
+    g.fillStyle = '#fff'; g.fillText(t, x + w / 2, y + h / 2 + 1); g.restore();
   }
   function drawSub(g, text, rtl) {
     if (!text) return;
@@ -102,5 +107,5 @@ const Render = (() => {
     lines.forEach((l, i) => { g.strokeText(l, W / 2, y0 + i * lh); g.fillText(l, W / 2, y0 + i * lh); });
     return c;
   }
-  return { fileToImg, loadImg, decodeVoice, pcmToBuffer, fallbackCard, build, thumbnail, W, H };
+  return { setLabel, fileToImg, loadImg, decodeVoice, pcmToBuffer, fallbackCard, build, thumbnail, W, H };
 })();

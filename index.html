@@ -61,6 +61,12 @@
     <label>الصوت<select id="voice"><option>Kore</option><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Aoede</option><option>Zephyr</option><option>Orus</option><option>Leda</option></select></label>
   </div>
   <label>نوع المحتوى (اختياري)<input id="tone" maxlength="80" placeholder="تحفيزي، معلومات، قصة، ..."></label>
+  <div class="grid">
+    <label>علامة "ذكاء اصطناعي"<select id="lab-on"><option value="1" selected>مفعّلة</option><option value="0">متوقفة</option></select></label>
+    <label>حجم العلامة<select id="lab-size"><option value="small" selected>صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></label>
+    <label>مكان العلامة<select id="lab-pos"><option value="tr" selected>فوق يمين</option><option value="tl">فوق شمال</option><option value="br">تحت يمين</option><option value="bl">تحت شمال</option></select></label>
+  </div>
+  <p class="hint" id="lab-note" hidden>تنبيه: يوتيوب وفيسبوك وتيك توك بتطلب توضيح إن المحتوى مُولَّد بالذكاء الاصطناعي لو الفيديو واقعي. لو وقفت العلامة فعّل خيار الإفصاح بنفسك وقت الرفع.</p>
   <label class="check"><input type="checkbox" id="useoai"> <span>لو الصور المجانية فشلت استخدم OpenAI (مدفوع من رصيدك)</span></label>
   <button id="btn-make" class="primary" disabled>ابدأ إنشاء الفيديو</button>
 </section>
