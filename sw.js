@@ -1,5 +1,5 @@
 // Caches only this app's own static files for offline start. Never touches API requests or keys.
-const C = 'aivt-v3', FILES = ['./', 'index.html', 'style.css', 'app.js', 'keys.js', 'api.js', 'render.js', 'vendor/xlsx.mini.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const C = 'aivt-v4', FILES = ['./', 'index.html', 'style.css', 'app.js', 'keys.js', 'api.js', 'render.js', 'vendor/xlsx.mini.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

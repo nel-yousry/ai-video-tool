@@ -146,7 +146,7 @@ $('btn-regen').onclick = async () => {
   try { await audioCtx().resume(); await generateAssets(); await assemble(); } catch (e) { log('خطأ: ' + e.message); } finally { busy = false; refreshKeys(); }
 };
 document.querySelectorAll('.copy').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($(b.dataset.for).value); b.textContent = 'اتنسخ'; setTimeout(() => { b.textContent = 'نسخ'; }, 1200); } catch {} });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') { let u = 'sw.js'; try { if (window.trustedTypes) u = trustedTypes.createPolicy('aivt-sw', { createScriptURL: s => { if (s !== 'sw.js') throw new Error('blocked'); return s; } }).createScriptURL('sw.js'); } catch (e) { } navigator.serviceWorker.register(u).catch(() => {}); }
 if (window.top !== window.self) { document.body.replaceChildren(); throw new Error('framed'); } // clickjacking guard
 startup();
 
