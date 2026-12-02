@@ -35,6 +35,12 @@ const Render = (() => {
     for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur); return lines;
   }
+  function aiBadge(g) {
+    g.save(); g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 30px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+    const t = 'AI · مُنتَج بالذكاء الاصطناعي', w = g.measureText(t).width + 36, x = W - w - 24, y = 70;
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect ? g.roundRect(x, y - 24, w, 48, 24) : g.rect(x, y - 24, w, 48); g.fill();
+    g.fillStyle = '#fff'; g.fillText(t, x + w / 2, y + 1); g.restore();
+  }
   function drawSub(g, text, rtl) {
     if (!text) return;
     g.save(); g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -72,7 +78,7 @@ const Render = (() => {
         let i = 0; while (i < scenes.length - 1 && now >= starts[i + 1]) i++;
         const s = scenes[i], p = Math.min(1, Math.max(0, (now - starts[i]) / s.dur));
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-        drawCover(g, s.img, 1.04 + 0.08 * (i % 2 ? 1 - p : p), (i % 2 ? 1 : -1) * 14 * (p - 0.5));
+        drawCover(g, s.img, 1.04 + 0.08 * (i % 2 ? 1 - p : p), (i % 2 ? 1 : -1) * 14 * (p - 0.5)); aiBadge(g);
         const gr = g.createLinearGradient(0, H * 0.5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, H * 0.5, W, H * 0.5);
         const ch = chunks(s.text), k = Math.min(ch.length - 1, Math.floor(p * ch.length));
         if (now >= starts[i] - 0.05 && now < starts[i] + s.dur) drawSub(g, ch[k], rtl);
@@ -89,7 +95,7 @@ const Render = (() => {
   function thumbnail(img, title, rtl) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     drawCover(g, img, 1.05, 0);
-    const gr = g.createLinearGradient(0, H * 0.25, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const gr = g.createLinearGradient(0, H * 0.25, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); aiBadge(g);
     g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 78px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
     const lines = wrap(g, title, W - 90), lh = 104, y0 = H * 0.74 - ((lines.length - 1) * lh) / 2;
     g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#000'; g.fillStyle = '#ffd84a';
