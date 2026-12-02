@@ -22,6 +22,7 @@ function refreshKeys() {
   for (const [k, v] of Object.entries(s)) chips.append(h('span', { class: 'chip on' }, `${SVC_AR[k] || k} ${v}`));
   $('lockbox').hidden = !locked; $('keyactions').hidden = locked;
   $('btn-make').disabled = !s.gemini || busy; $('btn-test').disabled = !tot; $('btn-forget').disabled = !tot;
+  $('btn-batch').disabled = !s.gemini || busy; renderUsage();
   if (tot && !s.gemini) chips.append(h('span', { class: 'chip off' }, 'محتاج مفتاح Gemini للصوت والسكريبت'));
 }
 async function startup() {
@@ -63,35 +64,56 @@ document.addEventListener('visibilitychange', () => {
 
 async function mapLimit(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); }
 
+const curOpt = topic => ({ topic, lang: $('lang').value, n: +$('nscenes').value, style: $('style').value, tone: $('tone').value, voice: $('voice').value, hook: $('hook').checked });
+async function produce(topic, keep) {
+  const opt = curOpt(topic);
+  $('s-prog').hidden = false; if (!keep) { $('s-script').hidden = true; $('s-out').hidden = true; } $('steps').replaceChildren(); bar(0);
+  await audioCtx().resume();
+  step('script', 'on');
+  const sc = await retry(() => Api.script(opt), 'السكريبت'); step('script', 'done'); bar(0.1);
+  project = { opt, title: sc.title || topic.slice(0, 80), description: sc.description, hashtags: sc.hashtags, scenes: sc.scenes.slice(0, opt.n).map(s => ({ text: s.narration, prompt: s.image_prompt, query: s.search_query })) };
+  Draft.save(); renderScenes(); await generateAssets(); await assemble(keep);
+}
+async function retry(fn, what) { try { return await fn(); } catch (e) { log(what + ' فشل، بحاول مرة تانية: ' + e.message.slice(0, 80)); await new Promise(r => setTimeout(r, 4000)); return fn(); } }
 async function make() {
   const topic = $('topic').value.trim(); if (!topic) return alert('اكتب الموضوع الأول');
   if ($('useoai').checked && !confirm('ده هيخصم من رصيد OpenAI لو الصور المجانية فشلت (حوالي ٢-٥ سنت للصورة). متأكد؟')) return;
-  const opt = { topic, lang: $('lang').value, n: +$('nscenes').value, style: $('style').value, tone: $('tone').value, voice: $('voice').value };
-  $('s-prog').hidden = false; $('s-script').hidden = true; $('s-out').hidden = true; $('steps').replaceChildren(); $('log').textContent = ''; bar(0);
-  busy = true; refreshKeys(); Api.allowOpenAI = $('useoai').checked;
-  try {
-    await audioCtx().resume();
-    step('script', 'on');
-    const sc = await Api.script(opt); step('script', 'done'); bar(0.1);
-    project = { opt, title: sc.title || topic.slice(0, 80), description: sc.description, hashtags: sc.hashtags, scenes: sc.scenes.slice(0, opt.n).map(s => ({ text: s.narration, prompt: s.image_prompt, query: s.search_query })) };
-    renderScenes(); await generateAssets(); await assemble();
-  } catch (e) { log('خطأ: ' + e.message); } finally { busy = false; refreshKeys(); }
+  $('log').textContent = ''; busy = true; refreshKeys(); Api.allowOpenAI = $('useoai').checked;
+  try { await produce(topic, false); } catch (e) { log('خطأ: ' + e.message); } finally { busy = false; refreshKeys(); }
 }
+let stopBatch = false;
+async function makeBatch() {
+  const topics = $('batch-topics').value.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 7); if (!topics.length) return alert('اكتب مواضيع الأول');
+  if ($('useoai').checked && !confirm('الدفعة ممكن تخصم من رصيد OpenAI لو الصور المجانية فشلت. متأكد؟')) return;
+  $('log').textContent = ''; busy = true; stopBatch = false; refreshKeys(); Api.allowOpenAI = $('useoai').checked; $('btn-batch-stop').hidden = false; $('s-batch').hidden = false;
+  let okN = 0;
+  for (let i = 0; i < topics.length && !stopBatch; i++) {
+    log(`--- فيديو ${i + 1} من ${topics.length}: ${topics[i].slice(0, 40)}`);
+    try { await produce(topics[i], true); okN++; } catch (e) { log('الفيديو ' + (i + 1) + ' فشل: ' + e.message.slice(0, 120)); }
+  }
+  log(`خلصت الدفعة: ${okN} من ${topics.length}`); $('btn-batch-stop').hidden = true; busy = false; refreshKeys();
+}
+$('btn-batch').onclick = makeBatch; $('btn-batch-stop').onclick = () => { stopBatch = true; };
+$('btn-ideas').onclick = async () => {
+  const b = $('btn-ideas'); b.disabled = true;
+  try { const t = await Api.ideas($('topic').value || $('tone').value, $('lang').value); if (t.length) $('batch-topics').value = t.join('\n'); else alert('ماجبتش أفكار'); } catch (e) { alert('فشل: ' + e.message.slice(0, 100)); }
+  b.disabled = false;
+};
 
 async function loadSceneImage(s, i) {
   try { const r = await Api.image({ prompt: s.prompt, query: s.query }, project.opt.style, i); s.img = await Render.loadImg(r.mime, r.b64); s.thumbSrc = `data:${r.mime};base64,${r.b64}`; s.source = r.source; s.credit = r.credit || ''; }
-  catch (e) { s.img = Render.fallbackCard(i); s.thumbSrc = ''; s.source = 'خلفية'; log('صورة ' + (i + 1) + ' فشلت، استخدمت خلفية بسيطة'); }
-  s.dirtyImg = false; updateScene(i);
+  catch (e) { s.img = Render.fallbackCard(i); s.thumbSrc = ''; s.source = 'خلفية'; s.failed = true; log('صورة ' + (i + 1) + ' فشلت، استخدمت خلفية بسيطة (زر إعادة المحاولة يجرب تاني)'); return updateScene(i); }
+  s.failed = false; s.dirtyImg = false; updateScene(i);
 }
 async function generateAssets() {
   const { opt, scenes } = project;
   step('images', 'on'); let n = 0, bad = 0;
-  await mapLimit(scenes, 2, async (s, i) => { if (!s.img || s.dirtyImg) { await loadSceneImage(s, i); if (s.source === 'خلفية') bad++; } bar(0.1 + 0.4 * (++n / scenes.length)); });
+  await mapLimit(scenes, 2, async (s, i) => { if (!s.img || s.dirtyImg || s.failed) { await loadSceneImage(s, i); if (s.source === 'خلفية') bad++; } bar(0.1 + 0.4 * (++n / scenes.length)); });
   step('images', bad === scenes.length ? 'fail' : 'done');
   step('voice', 'on'); n = 0; let badV = 0;
   await mapLimit(scenes, 2, async (s, i) => {
     if (!s.audio || s.dirtyText) {
-      try { s.audio = await Render.decodeVoice(audioCtx(), await Api.tts(s.text, opt.voice, opt.lang)); }
+      try { s.audio = await Render.decodeVoice(audioCtx(), await retry(() => Api.tts(s.text, opt.voice, opt.lang), 'صوت ' + (i + 1))); }
       catch (e) { badV++; s.audio = null; log('صوت ' + (i + 1) + ' فشل: ' + e.message); }
       s.dirtyText = false;
     }
@@ -102,23 +124,29 @@ async function generateAssets() {
 }
 
 const fmt = t => { const ms = Math.round(t * 1000), p = (n, l = 2) => String(n).padStart(l, '0'); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
-async function assemble() {
+async function assemble(keep) {
   const { opt, scenes } = project, rtl = opt.lang !== 'en';
   step('video', 'on');
   const sc = scenes.map(s => ({ text: s.text, img: s.img, audio: s.audio, dur: s.audio ? s.audio.duration + 0.35 : Math.max(2.5, s.text.split(/\s+/).length / 2.6) }));
-  const out = await Render.build(sc, audioCtx(), rtl, p => bar(0.75 + 0.2 * p));
+  const out = await Render.build(sc, audioCtx(), rtl, p => bar(0.75 + 0.2 * p), { mood: $('music').value, vol: +$('musicvol').value / 100 });
   step('video', 'done'); step('thumb', 'on');
   const th = Render.thumbnail(scenes[0].img, project.title, rtl);
-  if (outUrl) URL.revokeObjectURL(outUrl);
+  if (outUrl && !keep) URL.revokeObjectURL(outUrl);
   outUrl = URL.createObjectURL(out.blob);
   $('player').src = outUrl; const dl = $('dl-video'); dl.href = outUrl; dl.download = 'video.' + out.ext; dl.textContent = 'تحميل الفيديو (' + out.ext.toUpperCase() + ')';
   $('thumb').src = th.toDataURL('image/png'); $('dl-thumb').href = $('thumb').src;
   let t = 0.3, srt = ''; sc.forEach((s, i) => { srt += `${i + 1}\n${fmt(t)} --> ${fmt(t + s.dur - 0.1)}\n${s.text}\n\n`; t += s.dur; });
   $('dl-srt').href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' }));
   $('o-title').value = project.title; const credits = scenes.map(s => s.credit).filter(Boolean); $('o-desc').value = project.description + (credits.length ? '\n\nImage credits:\n' + [...new Set(credits)].join('\n') : ''); $('o-tags').value = project.hashtags.join(' ');
-  $('s-out').hidden = false; step('thumb', 'done'); bar(1);
+  const credits2 = [...new Set(scenes.map(s => s.credit).filter(Boolean))];
+  const fullDesc = $('o-desc').value;
+  Hist.add({ topic: project.opt.topic, title: project.title, description: fullDesc, hashtags: project.hashtags.join(' ') });
+  Draft.clear();
+  if (keep) addBatchCard({ url: outUrl, ext: out.ext, thumb: $('thumb').src, srt: $('dl-srt').href, title: project.title, desc: fullDesc, tags: project.hashtags.join(' ') });
+  else $('s-out').hidden = false;
+  step('thumb', 'done'); bar(1);
   if (out.ext !== 'mp4') log('ملاحظة: متصفحك طلع WebM مش MP4. يوتيوب وفيسبوك بيقبلوه.');
-  $('s-out').scrollIntoView({ behavior: 'smooth' });
+  if (!keep) $('s-out').scrollIntoView({ behavior: 'smooth' });
 }
 
 function renderScenes() {
@@ -141,6 +169,7 @@ function updateScene(i) {
 }
 
 $('btn-make').onclick = make;
+$('btn-regen').textContent = 'أعد التركيب (وبجرب تاني اللي فشل)';
 $('btn-regen').onclick = async () => {
   if (!project || busy) return; busy = true; $('s-prog').hidden = false; $('steps').replaceChildren();
   try { await audioCtx().resume(); await generateAssets(); await assemble(); } catch (e) { log('خطأ: ' + e.message); } finally { busy = false; refreshKeys(); }
@@ -158,4 +187,90 @@ startup();
   on.value = st.on ? '1' : '0'; sz.value = st.size; ps.value = st.pos;
   const apply = () => { st = { on: on.value === '1', size: sz.value, pos: ps.value }; Render.setLabel(st); note.hidden = st.on; try { localStorage.setItem('aivt_label', JSON.stringify(st)); } catch (e) { } };
   [on, sz, ps].forEach(e => e.addEventListener('change', apply)); apply();
+})();
+
+// ---- batch result cards ----
+function addBatchCard(r) {
+  const mk = (txt, val, rows) => { const t = h('textarea', { rows: String(rows || 2) }); t.value = val; const b = h('button', { type: 'button', class: 'secondary' }, 'نسخ ' + txt); b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(t.value); b.textContent = 'اتنسخ'; setTimeout(() => { b.textContent = 'نسخ ' + txt; }, 1200); } catch { } }); return [t, b]; };
+  const v = h('video', { controls: '', playsinline: '' }); v.src = r.url;
+  const dl = (href, name, txt) => { const a = h('a', { class: 'btn secondary', download: name }, txt); a.href = href; return a; };
+  const card = h('div', { class: 'bcard' }, h('h3', {}, r.title), v,
+    h('div', { class: 'row' }, dl(r.url, 'video.' + r.ext, 'الفيديو'), dl(r.thumb, 'thumbnail.png', 'الصورة'), dl(r.srt, 'subtitles.srt', 'الترجمة')),
+    ...mk('الوصف', r.desc, 3), ...mk('الهاشتاجات', r.tags, 1));
+  $('batch-out').append(card);
+}
+
+// ---- history (non-secret: titles and text only) ----
+const Hist = (() => {
+  const LS = 'aivt_hist';
+  const get = () => { try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const put = l => { try { localStorage.setItem(LS, JSON.stringify(l.slice(0, 100))); } catch { } };
+  function render() {
+    const box = $('hist-list'); box.replaceChildren(); const l = get();
+    if (!l.length) box.append(h('p', { class: 'hint' }, 'مفيش فيديوهات لسه.'));
+    for (const e of l) {
+      const d = h('details', { class: 'more' }, h('summary', {}, new Date(e.ts).toLocaleDateString('ar-EG') + ' · ' + String(e.title).slice(0, 60)));
+      const t = h('textarea', { rows: '5' }); t.value = String(e.title) + '\n\n' + String(e.description) + '\n\n' + String(e.hashtags);
+      const b = h('button', { type: 'button', class: 'secondary' }, 'نسخ'); b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(t.value); b.textContent = 'اتنسخ'; setTimeout(() => { b.textContent = 'نسخ'; }, 1200); } catch { } });
+      d.append(t, b); box.append(d);
+    }
+  }
+  const add = e => { const l = get(); l.unshift({ ts: Date.now(), topic: String(e.topic).slice(0, 200), title: String(e.title).slice(0, 120), description: String(e.description).slice(0, 2000), hashtags: String(e.hashtags).slice(0, 300) }); put(l); render(); };
+  $('btn-hist-clear').onclick = () => { if (confirm('تمسح السجل؟')) { localStorage.removeItem(LS); render(); } };
+  render(); return { add };
+})();
+
+// ---- draft / resume (text only, no keys, no media) ----
+const Draft = (() => {
+  const LS = 'aivt_draft';
+  function save() { if (!project) return; try { localStorage.setItem(LS, JSON.stringify({ ts: Date.now(), opt: project.opt, title: project.title, description: project.description, hashtags: project.hashtags, scenes: project.scenes.map(s => ({ text: s.text, prompt: s.prompt, query: s.query })) })); } catch { } }
+  const clear = () => localStorage.removeItem(LS);
+  const get = () => { try { const v = JSON.parse(localStorage.getItem(LS) || 'null'); return v && Array.isArray(v.scenes) && v.scenes.length ? v : null; } catch { return null; } };
+  function show() { const d = get(); $('s-draft').hidden = !d; if (d) $('draft-msg').textContent = 'في مسودة مكتوبة قبل كده: "' + String(d.title).slice(0, 60) + '". تكمّلها (الصور والصوت هيتولدوا تاني).'; }
+  $('btn-draft-del').onclick = () => { clear(); show(); };
+  $('btn-draft-go').onclick = async () => {
+    const d = get(); if (!d || busy) return;
+    const cl = s => String(s || '');
+    project = { opt: { ...d.opt, voice: $('voice').value }, title: cl(d.title), description: cl(d.description), hashtags: (d.hashtags || []).map(cl), scenes: d.scenes.slice(0, 12).map(s => ({ text: cl(s.text).slice(0, 320), prompt: cl(s.prompt).slice(0, 400), query: cl(s.query).slice(0, 60) })) };
+    $('topic').value = cl(d.opt && d.opt.topic).slice(0, 500);
+    busy = true; refreshKeys(); $('s-draft').hidden = true; $('s-prog').hidden = false; $('steps').replaceChildren(); $('log').textContent = '';
+    try { await audioCtx().resume(); renderScenes(); await generateAssets(); await assemble(false); } catch (e) { log('خطأ: ' + e.message); } finally { busy = false; refreshKeys(); }
+  };
+  document.addEventListener('input', e => { if (e.target.closest && e.target.closest('.scene') && project) setTimeout(save, 300); });
+  return { save, clear, show };
+})();
+Draft.show();
+
+// ---- usage list ----
+function renderUsage() {
+  const box = $('usage-list'); if (!box) return; box.replaceChildren();
+  const ls = Usage.lines(SVC_AR); if (!ls.length) box.append(h('p', { class: 'hint' }, 'مفيش مفاتيح محملة.'));
+  for (const l of ls) box.append(h('div', { class: 'urow ' + l.st }, l.text));
+}
+$('btn-usage-reset').onclick = () => { Usage.reset(); renderUsage(); };
+$('btn-test').addEventListener('click', () => setTimeout(renderUsage, 12000));
+setInterval(renderUsage, 5000);
+
+// ---- voice preview ----
+const prevCache = {};
+$('btn-voice').onclick = async () => {
+  const b = $('btn-voice'), v = $('voice').value, lang = $('lang').value, k = v + lang; b.disabled = true; const old = b.textContent; b.textContent = 'بيجهّز...';
+  try {
+    const text = lang === 'en' ? 'Hi there, this is how I sound in your video. What do you think?' : 'أهلا بيك، ده صوتي في الفيديو بتاعك. إيه رأيك؟';
+    await audioCtx().resume();
+    if (!prevCache[k]) prevCache[k] = await Render.decodeVoice(audioCtx(), await Api.tts(text, v, lang));
+    const src = audioCtx().createBufferSource(); src.buffer = prevCache[k]; src.connect(audioCtx().destination); src.start();
+  } catch (e) { alert('ماقدرتش أسمّع: ' + Keys.scrub(e.message).slice(0, 100)); }
+  b.disabled = false; b.textContent = old;
+};
+
+// ---- remember non-secret preferences ----
+(() => {
+  const ids = ['lang', 'nscenes', 'style', 'voice', 'tone', 'music', 'musicvol'], LS = 'aivt_prefs';
+  let p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { }
+  for (const id of ids) { const e = $(id); if (typeof p[id] === 'string' && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === p[id]))) e.value = p[id].slice(0, 80); }
+  if (typeof p.hook === 'boolean') $('hook').checked = p.hook;
+  Render.setHook($('hook').checked);
+  const save = () => { const o = {}; ids.forEach(id => { o[id] = $(id).value; }); o.hook = $('hook').checked; Render.setHook(o.hook); try { localStorage.setItem(LS, JSON.stringify(o)); } catch { } };
+  [...ids, 'hook'].forEach(id => $(id).addEventListener('change', save));
 })();

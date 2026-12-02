@@ -100,7 +100,9 @@ const Keys = (() => {
   const lockNow = () => { cache = []; pass = null; };
   const load = () => cache;
   const byService = s => cache.filter(k => k.service === s);
+  const idOf = v => { const x = cache.find(c => c.key === v); if (!x) return ''; return x.service + '#' + (cache.filter(c => c.service === x.service).indexOf(x) + 1); };
+  const list = () => cache.map(c => ({ service: c.service, pos: cache.filter(z => z.service === c.service).indexOf(c) + 1, id: c.service + '#' + (cache.filter(z => z.service === c.service).indexOf(c) + 1) }));
   const summary = () => { const c = {}; cache.forEach(k => c[k.service] = (c[k.service] || 0) + 1); return c; };
   const scrub = t => { let s = String(t); for (const k of cache) s = s.split(k.key).join('[key]'); return s.replace(/(AIza|AQ\.|sk-[a-z]*-?|gsk_|csk-)[A-Za-z0-9_\-\.]{12,}/g, '[key]'); };
-  return { importFile, addOne, load, forget, byService, summary, scrub, init, unlock, lockNow, isLocked, setPassphrase, hasPass, SERVICES };
+  return { idOf, list, importFile, addOne, load, forget, byService, summary, scrub, init, unlock, lockNow, isLocked, setPassphrase, hasPass, SERVICES };
 })();

@@ -30,13 +30,13 @@
   <div id="keyactions">
     <label>كلمة سر لحماية المفاتيح (موصى بها، 8 حروف أو أكتر)<input id="storepass" type="password" autocomplete="new-password" placeholder="لو سبتها فاضية المفاتيح هتفضل في الذاكرة بس وتتمسح لما تقفل الصفحة"></label>
     <label class="file"><span>ارفع ملف الإكسل (key | label | service)</span><input type="file" id="xlsx" accept=".xlsx,.xls,.csv"></label>
-    <details class="more"><summary>إضافة مفتاح يدوي (Pexels للصور، AI Horde، ...)</summary>
+    <details class="more"><summary>إضافة مفتاح يدوي (اختياري)</summary>
       <div class="grid">
-        <label>الخدمة<select id="addsvc"><option value="pexels">Pexels (صور ستوك مجانية)</option><option value="horde">AI Horde (صور AI مجانية)</option><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="mistral">Mistral</option><option value="cerebras">Cerebras</option><option value="deepseek">DeepSeek</option></select></label>
+        <label>الخدمة<select id="addsvc"><option value="pexels">Pexels (اختياري)</option><option value="horde">AI Horde (صور AI مجانية)</option><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="mistral">Mistral</option><option value="cerebras">Cerebras</option><option value="deepseek">DeepSeek</option></select></label>
         <label>المفتاح<input id="addkey" type="password" autocomplete="off" spellcheck="false"></label>
       </div>
       <button id="btn-add" class="secondary">إضافة</button>
-      <p class="hint">Pexels: مفتاح مجاني فوري من pexels.com/api. بيدي صور حقيقية بدل صور الذكاء الاصطناعي.</p>
+      <p class="hint">الصور بتيجي مجانا وتلقائي (من Openverse، من غير أي مفتاح). Pexels اختياري: لو ضفت مفتاح بيتجرب الأول. مش لازم.</p>
     </details>
     <details class="more"><summary>🔐 أمان المفاتيح</summary>
       <label>تغيير/تفعيل كلمة السر (تشفير AES-GCM على الموبايل)<input id="newpass" type="password" autocomplete="new-password" placeholder="كلمة سر جديدة (8 حروف على الأقل)"></label>
@@ -51,15 +51,30 @@
   <pre id="testlog" class="log" hidden></pre>
 </section>
 
+<section id="s-draft" class="card" hidden><p id="draft-msg" class="hint"></p><div class="row"><button id="btn-draft-go" class="primary">كمّل المسودة</button><button id="btn-draft-del" class="secondary">امسحها</button></div></section>
+
 <section id="s-idea" class="card">
   <div class="card-h"><span class="num">2</span><h2>الفكرة</h2></div>
   <label>موضوع الفيديو<textarea id="topic" rows="3" maxlength="500" placeholder="مثال: 5 عادات صغيرة بتغير يومك"></textarea></label>
   <div class="grid">
     <label>اللغة<select id="lang"><option value="egy">عربي مصري</option><option value="msa">عربي فصحى</option><option value="en">English</option></select></label>
-    <label>عدد المشاهد<select id="nscenes"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></label>
+    <label>طول الفيديو<select id="nscenes"><option value="3">حوالي 18 ثانية</option><option value="4">حوالي 25 ثانية</option><option value="6" selected>حوالي 35 ثانية</option><option value="8">حوالي 50 ثانية</option><option value="10">حوالي 60 ثانية</option></select></label>
     <label>أسلوب الصور<select id="style"><option value="cinematic realistic">واقعي سينمائي</option><option value="flat vector illustration">رسم فلات</option><option value="3D cartoon">كرتون 3D</option><option value="anime">أنمي</option><option value="dark moody photo">صورة غامقة</option></select></label>
-    <label>الصوت<select id="voice"><option>Kore</option><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Aoede</option><option>Zephyr</option><option>Orus</option><option>Leda</option></select></label>
+    <label>الصوت<select id="voice"><option value="Kore">Kore، هادي وواثق</option><option value="Puck">Puck، حماسي</option><option value="Charon">Charon، معلومات</option><option value="Fenrir">Fenrir، متحمس</option><option value="Aoede">Aoede، خفيف</option><option value="Zephyr">Zephyr، مشرق</option><option value="Orus">Orus، حازم</option><option value="Leda">Leda، شبابي</option></select></label>
   </div>
+  <p class="hint">المشهد = صورة واحدة + جملة واحدة، وطوله حوالي 5 ثواني. الطول اللي بتختاره بيحدد عدد المشاهد (من 3 لـ 10). من 25 لـ 35 ثانية (4 أو 6 مشاهد) كويس لشورتس وريلز.</p>
+  <button id="btn-voice" type="button" class="secondary">🔊 سمّع الصوت المختار</button>
+  <label class="check"><input type="checkbox" id="hook" checked> <span>افتتاحية قوية في أول 3 ثواني (جملة جاذبة وخط أكبر)</span></label>
+  <div class="grid">
+    <label>موسيقى خلفية (مولّدة، من غير حقوق)<select id="music"><option value="off" selected>من غير</option><option value="calm">هادية</option><option value="upbeat">حماسية</option></select></label>
+    <label>مستوى الموسيقى<input id="musicvol" type="range" min="5" max="60" value="22"></label>
+  </div>
+  <details class="more"><summary>📅 دفعة: أسبوع كامل (7 فيديوهات)</summary>
+    <label>المواضيع (موضوع في كل سطر، لحد 7)<textarea id="batch-topics" rows="7" maxlength="1500" placeholder="موضوع في كل سطر"></textarea></label>
+    <div class="row"><button id="btn-ideas" type="button" class="secondary">اقترحلي 7 مواضيع (من الفكرة فوق)</button><button id="btn-batch" type="button" class="primary" disabled>اعمل الدفعة</button></div>
+    <p class="hint">كل فيديو بياخد دقيقتين تقريبا. سيب الشاشة مفتوحة. بتظهر النتايج تحت واحد واحد.</p>
+    <button id="btn-batch-stop" type="button" class="secondary" hidden>وقف الدفعة</button>
+  </details>
   <label>نوع المحتوى (اختياري)<input id="tone" maxlength="80" placeholder="تحفيزي، معلومات، قصة، ..."></label>
   <div class="grid">
     <label>علامة "ذكاء اصطناعي"<select id="lab-on"><option value="1" selected>مفعّلة</option><option value="0">متوقفة</option></select></label>
@@ -96,6 +111,23 @@
   <p class="hint">النشر يدوي: ارفع الفيديو بنفسك على يوتيوب شورتس وفيسبوك ريلز.</p>
 </section>
 
+<section id="s-batch" class="card" hidden>
+  <div class="card-h"><span class="num">★</span><h2>نتايج الدفعة</h2></div>
+  <div id="batch-out"></div>
+</section>
+
+<section class="card">
+  <details class="more" id="d-usage"><summary>📊 حالة المفاتيح والحصص</summary>
+    <div id="usage-list"></div>
+    <p class="hint">"حقيقي من المزود" يعني الرقم جاي من ردود المزود نفسه (زي Groq وCerebras). "تقدير" يعني عدّاد الأداة بس أو إنها لقت رد 429. اضغط "اختبار المفاتيح" يحدّث الأرقام الحقيقية. Gemini مش بيبعت الرقم للمتصفح.</p>
+    <button id="btn-usage-reset" type="button" class="secondary">تصفير العدّاد</button>
+  </details>
+  <details class="more" id="d-hist"><summary>🗂️ سجل الفيديوهات اللي اتعملت</summary>
+    <div id="hist-list"></div>
+    <button id="btn-hist-clear" type="button" class="secondary">مسح السجل</button>
+  </details>
+</section>
+
 <section class="card">
   <details class="more"><summary>🛡️ الأمان والخصوصية</summary>
     <ul class="hint plain">
@@ -112,6 +144,7 @@
 <footer>الكود مفتوح ومفيهوش أي مفاتيح.</footer>
 <script src="vendor/xlsx.mini.min.js"></script>
 <script src="keys.js"></script>
+<script src="usage.js"></script>
 <script src="api.js"></script>
 <script src="render.js"></script>
 <script src="app.js"></script>
