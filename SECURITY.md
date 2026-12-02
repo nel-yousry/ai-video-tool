@@ -36,6 +36,24 @@ This app has no server. Everything runs in the browser on the phone. The main ri
 | Account takeover and subdomain takeover risks for Pages. | https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/08-Subdomain_Takeover/ | No custom domain used. Turn on 2FA for the GitHub account. |
 | SheetJS 0.18.5 vulnerable (CVE-2023-30533, CVE-2024-22363). | https://cdn.sheetjs.com/advisories/CVE-2023-30533 and https://github.com/advisories/GHSA-5pgg-2g8v-p4x9 | Upgraded to 0.20.3. |
 
+## Scanning tools: what is free for a private repo
+
+Checked against GitHub docs (https://docs.github.com/en/code-security/getting-started/github-security-features, https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/private-repository-enablement, https://github.com/ossf/scorecard-action/).
+
+| Tool | Private repo, GitHub Free | Status |
+| --- | --- | --- |
+| Dependency graph, Dependabot alerts, Dependabot security updates | Free | Enabled (API returned 204). The repo has no package manifest, so there is nothing for it to alert on today. |
+| GitHub secret scanning and push protection | Not available (needs paid Secret Protection; free on public repos) | Replaced by gitleaks + `scripts/scan-secrets.sh` |
+| CodeQL code scanning | Public repos only (private needs paid Code Security) | Replaced by Semgrep |
+| OSSF Scorecard action | Public repos (private needs GitHub Advanced Security) | Run it once the repo is public, optional |
+| Semgrep (p/javascript, p/security-audit, p/xss) | Free CLI | Run: 0 findings on 90 rules |
+| gitleaks 8.30.1, full history and tree | Free | Run: no leaks |
+| retire.js (known-vulnerable JS libraries) | Free | Run: no known vulnerabilities, vendored SheetJS 0.20.3 included |
+| Google CSP Evaluator | Free | Only note: 'self' in script-src is fine here because the repo has no JSONP and no uploads |
+| Security headers scanners (securityheaders.com, Mozilla Observatory) | Need a live URL | Run after publishing. GitHub Pages cannot send headers, so expect a low header grade. The meta CSP and framing guard are the mitigation. |
+
+The same checks are in `.github/workflows/security.yml` and run on every push and weekly.
+
 ## Rules for anyone editing this repo (including AI assistants)
 
 1. Never paste a real key into code, tests, commits, issues, screenshots or chat. Use fake values.

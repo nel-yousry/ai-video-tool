@@ -79,7 +79,7 @@ async function make() {
 }
 
 async function loadSceneImage(s, i) {
-  try { const r = await Api.image({ prompt: s.prompt, query: s.query }, project.opt.style, i); s.img = await Render.loadImg(r.mime, r.b64); s.thumbSrc = `data:${r.mime};base64,${r.b64}`; s.source = r.source; }
+  try { const r = await Api.image({ prompt: s.prompt, query: s.query }, project.opt.style, i); s.img = await Render.loadImg(r.mime, r.b64); s.thumbSrc = `data:${r.mime};base64,${r.b64}`; s.source = r.source; s.credit = r.credit || ''; }
   catch (e) { s.img = Render.fallbackCard(i); s.thumbSrc = ''; s.source = 'خلفية'; log('صورة ' + (i + 1) + ' فشلت، استخدمت خلفية بسيطة'); }
   s.dirtyImg = false; updateScene(i);
 }
@@ -115,7 +115,7 @@ async function assemble() {
   $('thumb').src = th.toDataURL('image/png'); $('dl-thumb').href = $('thumb').src;
   let t = 0.3, srt = ''; sc.forEach((s, i) => { srt += `${i + 1}\n${fmt(t)} --> ${fmt(t + s.dur - 0.1)}\n${s.text}\n\n`; t += s.dur; });
   $('dl-srt').href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' }));
-  $('o-title').value = project.title; $('o-desc').value = project.description; $('o-tags').value = project.hashtags.join(' ');
+  $('o-title').value = project.title; const credits = scenes.map(s => s.credit).filter(Boolean); $('o-desc').value = project.description + (credits.length ? '\n\nImage credits:\n' + [...new Set(credits)].join('\n') : ''); $('o-tags').value = project.hashtags.join(' ');
   $('s-out').hidden = false; step('thumb', 'done'); bar(1);
   if (out.ext !== 'mp4') log('ملاحظة: متصفحك طلع WebM مش MP4. يوتيوب وفيسبوك بيقبلوه.');
   $('s-out').scrollIntoView({ behavior: 'smooth' });
@@ -130,7 +130,7 @@ function renderScenes() {
     const regen = h('button', { type: 'button' }, 'صورة جديدة');
     regen.addEventListener('click', async () => { regen.disabled = true; await loadSceneImage(s, i + Math.floor(Math.random() * 50)); regen.disabled = false; });
     const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
+    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; s.credit = ''; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
     box.append(h('div', { class: 'scene', 'data-i': i }, h('div', { class: 'pic' }, img, src), h('div', { class: 'col' }, ta, h('div', { class: 'btns' }, regen, h('label', {}, 'رفع صورة', up)))));
   });
 }
