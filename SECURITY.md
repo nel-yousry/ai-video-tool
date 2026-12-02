@@ -52,7 +52,7 @@ Checked against GitHub docs (https://docs.github.com/en/code-security/getting-st
 | Google CSP Evaluator | Free | Only note: 'self' in script-src is fine here because the repo has no JSONP and no uploads |
 | Security headers scanners (securityheaders.com, Mozilla Observatory) | Need a live URL | Run after publishing. GitHub Pages cannot send headers, so expect a low header grade. The meta CSP and framing guard are the mitigation. |
 
-The same checks are in `.github/workflows/security.yml` and run on every push and weekly.
+The same checks are written as a GitHub Actions workflow in `ci/security.yml.disabled`. Copy it to `.github/workflows/security.yml` to enable it (pushing a workflow needs a token with the `workflow` scope, which the current token does not have).
 
 ## Rules for anyone editing this repo (including AI assistants)
 
