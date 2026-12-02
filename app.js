@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } kids.forEach(c => e.append(c)); return e; };
 const STEP_AR = { script: 'كتابة السكريبت', images: 'توليد الصور', voice: 'توليد الصوت', video: 'تركيب الفيديو (سيب الشاشة مفتوحة)', thumb: 'الصورة المصغرة' };
-const SVC_AR = { gemini: 'Gemini', anthropic: 'Claude', openai: 'OpenAI', openrouter: 'OpenRouter', opencode: 'OpenCode', groq: 'Groq', mistral: 'Mistral', cerebras: 'Cerebras', deepseek: 'DeepSeek', kimi: 'Kimi', pexels: 'Pexels', horde: 'AI Horde', unknown: 'غير معروف' };
+const SVC_AR = { gemini: 'Gemini', anthropic: 'Claude', openai: 'OpenAI', openrouter: 'OpenRouter', opencode: 'OpenCode', groq: 'Groq', mistral: 'Mistral', cerebras: 'Cerebras', deepseek: 'DeepSeek', kimi: 'Kimi', pexels: 'Pexels', coverr: 'Coverr', coverr: 'Coverr', horde: 'AI Horde', unknown: 'غير معروف' };
 let project = null, ctx = null, outUrl = null, busy = false, hiddenAt = 0;
 
 function log(m) { const l = $('log'); l.textContent += Keys.scrub(m) + '\n'; l.scrollTop = l.scrollHeight; }
@@ -118,6 +118,18 @@ $('btn-ideas').onclick = async () => {
 };
 
 async function loadSceneImage(s, i) {
+  s.vid = null;
+  if ($('useclip').checked && Keys.byService('coverr').length && s.query) {
+    try {
+      const c = await Api.clip(s.query, i);
+      const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(c.blob);
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video decode')); setTimeout(() => rej(new Error('video timeout')), 20000); });
+      v.currentTime = 0.1; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500); });
+      const cv = document.createElement('canvas'); cv.width = Render.W; cv.height = Render.H; const g = cv.getContext('2d'), sc = Math.max(Render.W / v.videoWidth, Render.H / v.videoHeight), w = v.videoWidth * sc, hh = v.videoHeight * sc;
+      g.drawImage(v, (Render.W - w) / 2, (Render.H - hh) / 2, w, hh);
+      s.vid = v; s.img = cv; s.thumbSrc = cv.toDataURL('image/jpeg', 0.7); s.source = 'Coverr فيديو'; s.credit = c.credit; s.failed = false; s.dirtyImg = false; return updateScene(i);
+    } catch (e) { s.vid = null; log('فيديو ' + (i + 1) + ' مش متاح (' + Keys.scrub(e.message).slice(0, 60) + ')، هستخدم صورة بحركة'); }
+  }
   try { const r = await Api.image({ prompt: s.prompt, query: s.query }, project.opt.style, i); s.img = await Render.loadImg(r.mime, r.b64); s.thumbSrc = `data:${r.mime};base64,${r.b64}`; s.source = r.source; s.credit = r.credit || ''; }
   catch (e) { s.img = Render.fallbackCard(i); s.thumbSrc = ''; s.source = 'خلفية'; s.failed = true; log('صورة ' + (i + 1) + ' فشلت، استخدمت خلفية بسيطة (زر إعادة المحاولة يجرب تاني)'); return updateScene(i); }
   s.failed = false; s.dirtyImg = false; updateScene(i);
@@ -155,7 +167,7 @@ async function assemble(keep) {
   $('thumb').src = th.toDataURL('image/png'); $('dl-thumb').href = $('thumb').src; $('dl-thumb').download = fname(project.title) + '_thumbnail.png'; $('dl-srt').download = fname(project.title) + '.srt';
   let t = 0.3, srt = ''; sc.forEach((s, i) => { srt += `${i + 1}\n${fmt(t)} --> ${fmt(t + s.dur - 0.1)}\n${s.text}\n\n`; t += s.dur; });
   $('dl-srt').href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' }));
-  $('o-title').value = project.title; const credits = scenes.map(s => s.credit).filter(Boolean); $('o-desc').value = project.description + (credits.length ? '\n\nImage credits:\n' + [...new Set(credits)].join('\n') : ''); $('o-tags').value = project.hashtags.join(' ');
+  $('o-title').value = project.title; const credits = scenes.map(s => s.credit).filter(Boolean); $('o-desc').value = project.description + (credits.length ? '\n\nCredits:\n' + [...new Set(credits)].join('\n') : ''); $('o-tags').value = project.hashtags.join(' ');
   const credits2 = [...new Set(scenes.map(s => s.credit).filter(Boolean))];
   const fullDesc = $('o-desc').value;
   Hist.add({ topic: project.opt.topic, title: project.title, description: fullDesc, hashtags: project.hashtags.join(' ') });
@@ -176,7 +188,7 @@ function renderScenes() {
     const regen = h('button', { type: 'button' }, 'صورة جديدة');
     regen.addEventListener('click', async () => { regen.disabled = true; await loadSceneImage(s, i + Math.floor(Math.random() * 50)); regen.disabled = false; });
     const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; s.credit = ''; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
+    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.vid = null; s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; s.credit = ''; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
     box.append(h('div', { class: 'scene', 'data-i': i }, h('div', { class: 'pic' }, img, src), h('div', { class: 'col' }, ta, h('div', { class: 'btns' }, regen, h('label', {}, 'رفع صورة', up)))));
   });
 }
@@ -288,7 +300,8 @@ $('btn-voice').onclick = async () => {
   let p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { }
   for (const id of ids) { const e = $(id); if (typeof p[id] === 'string' && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === p[id]))) e.value = p[id].slice(0, 80); }
   if (typeof p.hook === 'boolean') $('hook').checked = p.hook;
+  if (typeof p.useclip === 'boolean') $('useclip').checked = p.useclip;
   Render.setHook($('hook').checked);
-  const save = () => { const o = {}; ids.forEach(id => { o[id] = $(id).value; }); o.hook = $('hook').checked; Render.setHook(o.hook); try { localStorage.setItem(LS, JSON.stringify(o)); } catch { } };
-  [...ids, 'hook'].forEach(id => $(id).addEventListener('change', save));
+  const save = () => { const o = {}; ids.forEach(id => { o[id] = $(id).value; }); o.hook = $('hook').checked; o.useclip = $('useclip').checked; Render.setHook(o.hook); try { localStorage.setItem(LS, JSON.stringify(o)); } catch { } };
+  [...ids, 'hook', 'useclip'].forEach(id => $(id).addEventListener('change', save));
 })();

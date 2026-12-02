@@ -27,7 +27,7 @@ const Render = (() => {
     g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
   }
   function drawCover(g, img, scale, dx, dy) {
-    const iw = img.width, ih = img.height, s = Math.max(W / iw, H / ih) * scale;
+    const iw = img.videoWidth || img.width, ih = img.videoHeight || img.height, s = Math.max(W / iw, H / ih) * scale;
     const w = iw * s, h = ih * s; g.drawImage(img, (W - w) / 2 + dx, (H - h) / 2 + (dy || 0), w, h);
   }
   // Ken Burns: a different slow move per scene (zoom in/out, pan left/right/up, diagonal), eased.
@@ -113,9 +113,12 @@ const Render = (() => {
         let i = 0; while (i < scenes.length - 1 && now >= starts[i + 1]) i++;
         const s = scenes[i], p = Math.min(1, Math.max(0, (now - starts[i]) / s.dur));
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-        drawMove(g, s.img, i, p);
-        const XF = 0.4, left = starts[i] + s.dur - now;
-        if (i < scenes.length - 1 && left < XF) { g.globalAlpha = 1 - left / XF; drawMove(g, scenes[i + 1].img, i + 1, 0); g.globalAlpha = 1; }
+        const XF = 0.4, left = starts[i] + s.dur - now, nx = scenes[i + 1];
+        const vid = x => { if (!x.vid) return false; if (x.vid.paused) { try { x.vid.currentTime = 0; x.vid.play().catch(() => { }); } catch { } } return x.vid.readyState >= 2; };
+        const layer = (x, k, pp) => { if (vid(x)) drawCover(g, x.vid, 1.0, 0, 0); else drawMove(g, x.img, k, pp); };
+        layer(s, i, p);
+        if (nx && left < XF + 0.15) vid(nx);
+        if (nx && left < XF) { g.globalAlpha = 1 - left / XF; layer(nx, i + 1, 0); g.globalAlpha = 1; }
         aiBadge(g);
         const gr = g.createLinearGradient(0, H * 0.5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, H * 0.5, W, H * 0.5);
         const ch = chunks(s.text), k = Math.min(ch.length - 1, Math.floor(p * ch.length));
@@ -125,6 +128,7 @@ const Render = (() => {
       };
       frame();
     });
+    scenes.forEach(x => { try { x.vid && x.vid.pause(); } catch { } });
     rec.stop(); await done; try { wake && wake.release(); } catch {}
     const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
     return { blob: new Blob(parts, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm' };

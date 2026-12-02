@@ -2,7 +2,7 @@
 // Keys go only in request headers to their own provider, never in URLs or logs.
 const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const Net = (() => {
-  const ALLOW = new Set(['generativelanguage.googleapis.com', 'api.groq.com', 'api.cerebras.ai', 'openrouter.ai', 'api.mistral.ai', 'api.deepseek.com', 'api.openai.com', 'api.pexels.com', 'images.pexels.com', 'api.openverse.org', 'image.pollinations.ai', 'stablehorde.net']);
+  const ALLOW = new Set(['generativelanguage.googleapis.com', 'api.groq.com', 'api.cerebras.ai', 'openrouter.ai', 'api.mistral.ai', 'api.deepseek.com', 'api.openai.com', 'api.pexels.com', 'images.pexels.com', 'api.coverr.co', 'cdn.coverr.co', 'api.openverse.org', 'image.pollinations.ai', 'stablehorde.net']);
   async function f(url, opt = {}, ms = 40000) {
     const u = new URL(url);
     if (u.protocol !== 'https:' || !ALLOW.has(u.hostname)) throw new Error('blocked host');
@@ -217,6 +217,26 @@ title/description/hashtags are in the narration language (hashtags 5-8).`;
     return okImg('image/png', JSON.parse(t).data[0].b64_json);
   }
 
+  // Coverr real stock video (free key, user-held). Vertical, non-AI clips only. 720p file (about 4-6 MB). Needs the credit line.
+  const CLIP_URL = /^https:\/\/cdn\.coverr\.co\/videos\/[A-Za-z0-9_\-]+\/(1080p|720p)\.mp4$/;
+  async function clip(query, idx) {
+    const ks = Keys.byService('coverr'); if (!ks.length) throw new Error('no coverr key');
+    const q = clean(query, 60); if (!q) throw new Error('no query');
+    const r = await Net.fetch('https://api.coverr.co/videos?page_size=10&urls=true&filter=' + encodeURIComponent('is_vertical:true,-is_ai_generated:true') + '&query=' + encodeURIComponent(q), { headers: { authorization: 'Bearer ' + ks[idx % ks.length].key } }, 25000);
+    if (!r.ok) throw new Error('coverr ' + r.status);
+    const hits = ((await r.json()).hits || []).filter(h => h && h.is_vertical && h.urls && typeof h.urls.mp4 === 'string' && CLIP_URL.test(h.urls.mp4) && h.duration >= 3);
+    if (!hits.length) throw new Error('no clip');
+    const h = hits[idx % hits.length];
+    for (const u of [h.urls.mp4.replace('/1080p.mp4', '/720p.mp4'), h.urls.mp4]) {
+      try {
+        const vr = await Net.fetch(u, {}, 90000); if (!vr.ok) continue;
+        const blob = await vr.blob(); if (blob.size > 25e6 || !/^video\/mp4/.test(blob.type)) continue;
+        return { blob, credit: 'Video: Coverr (coverr.co)' };
+      } catch { }
+    }
+    throw new Error('clip download failed');
+  }
+
   async function image(scene, style, idx) {
     const p = `${scene.prompt}. Style: ${style}. Vertical 9:16, no text, no letters, no watermark.`;
     const q = scene.query || scene.prompt.split(/\s+/).slice(0, 4).join(' ');
@@ -270,5 +290,5 @@ title/description/hashtags are in the narration language (hashtags 5-8).`;
     }
     if (Keys.byService('gemini').length) { try { const m = await pickModels(); report('موديلات Gemini: نص=' + (m.text[0] || '-') + ' | صور=' + (m.image[0] || '-') + ' | صوت=' + (m.tts[0] || '-')); } catch { report('تعذر قراءة موديلات Gemini'); } }
   }
-  return { script, ideas, image, tts, testAll, pickModels, clean, onlog: null, allowOpenAI: false, noStock: false };
+  return { clip, script, ideas, image, tts, testAll, pickModels, clean, onlog: null, allowOpenAI: false, noStock: false };
 })();

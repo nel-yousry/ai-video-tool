@@ -2,7 +2,7 @@
 // "حقيقي" numbers come from provider response headers/key-info calls when the provider exposes them to browsers.
 // Everything else is the tool's own request counter and 429 marking, which is an ESTIMATE.
 const Usage = (() => {
-  const LS = 'aivt_usage', HOSTS = { 'generativelanguage.googleapis.com': 'gemini', 'api.groq.com': 'groq', 'api.cerebras.ai': 'cerebras', 'openrouter.ai': 'openrouter', 'api.mistral.ai': 'mistral', 'api.deepseek.com': 'deepseek', 'api.openai.com': 'openai', 'api.pexels.com': 'pexels' };
+  const LS = 'aivt_usage', HOSTS = { 'generativelanguage.googleapis.com': 'gemini', 'api.groq.com': 'groq', 'api.cerebras.ai': 'cerebras', 'openrouter.ai': 'openrouter', 'api.mistral.ai': 'mistral', 'api.deepseek.com': 'deepseek', 'api.openai.com': 'openai', 'api.pexels.com': 'pexels', 'api.coverr.co': 'coverr' };
   const HDR = ['x-ratelimit-remaining-requests', 'x-ratelimit-limit-requests', 'x-ratelimit-remaining-requests-day', 'x-ratelimit-limit-requests-day', 'x-ratelimit-remaining-tokens', 'x-ratelimit-limit-tokens', 'x-ratelimit-remaining', 'x-ratelimit-limit', 'x-ratelimit-reset-requests', 'retry-after'];
   const today = () => new Date().toISOString().slice(0, 10);
   let d = { day: today(), k: {} };

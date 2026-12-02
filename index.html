@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; require-trusted-types-for 'script'; trusted-types aivt-sw; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://api.cerebras.ai https://openrouter.ai https://api.mistral.ai https://api.deepseek.com https://api.openai.com https://api.pexels.com https://images.pexels.com https://api.openverse.org https://image.pollinations.ai https://stablehorde.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; require-trusted-types-for 'script'; trusted-types aivt-sw; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://api.cerebras.ai https://openrouter.ai https://api.mistral.ai https://api.deepseek.com https://api.openai.com https://api.pexels.com https://images.pexels.com https://api.coverr.co https://cdn.coverr.co https://api.openverse.org https://image.pollinations.ai https://stablehorde.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d14">
@@ -35,7 +35,7 @@
     <label class="file"><span>ارفع ملف الإكسل (key | label | service)</span><input type="file" id="xlsx" accept=".xlsx,.xls,.csv"></label>
     <details class="more"><summary>إضافة مفتاح يدوي (اختياري)</summary>
       <div class="grid">
-        <label>الخدمة<select id="addsvc"><option value="pexels">Pexels (اختياري)</option><option value="horde">AI Horde (صور AI مجانية)</option><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="mistral">Mistral</option><option value="cerebras">Cerebras</option><option value="deepseek">DeepSeek</option></select></label>
+        <label>الخدمة<select id="addsvc"><option value="coverr">Coverr (فيديوهات حقيقية)</option><option value="pexels">Pexels (اختياري)</option><option value="horde">AI Horde (صور AI مجانية)</option><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="mistral">Mistral</option><option value="cerebras">Cerebras</option><option value="deepseek">DeepSeek</option></select></label>
         <label>المفتاح<input id="addkey" type="password" autocomplete="off" spellcheck="false"></label>
       </div>
       <button id="btn-add" class="secondary">إضافة</button>
@@ -65,6 +65,7 @@
     <label>أسلوب الصور<select id="style"><option value="cinematic realistic">واقعي سينمائي</option><option value="flat vector illustration">رسم فلات</option><option value="3D cartoon">كرتون 3D</option><option value="anime">أنمي</option><option value="dark moody photo">صورة غامقة</option></select></label>
     <label>الصوت<select id="voice"><option value="Kore">Kore، هادي وواثق</option><option value="Puck">Puck، حماسي</option><option value="Charon">Charon، معلومات</option><option value="Fenrir">Fenrir، متحمس</option><option value="Aoede">Aoede، خفيف</option><option value="Zephyr">Zephyr، مشرق</option><option value="Orus">Orus، حازم</option><option value="Leda">Leda، شبابي</option></select></label>
   </div>
+  <label class="check"><input type="checkbox" id="useclip" checked> <span>استخدم فيديوهات Coverr الحقيقية للمشاهد لو في مفتاح Coverr (وإلا صور بحركة). بيتضاف سطر "Video: Coverr" في الوصف.</span></label>
   <p class="hint">المشهد = صورة واحدة + جملة واحدة، وطوله حوالي 5 ثواني. الطول اللي بتختاره بيحدد عدد المشاهد (من 3 لـ 10). من 25 لـ 35 ثانية (4 أو 6 مشاهد) كويس لشورتس وريلز.</p>
   <button id="btn-voice" type="button" class="secondary">🔊 سمّع الصوت المختار</button>
   <label class="check"><input type="checkbox" id="hook" checked> <span>افتتاحية قوية في أول 3 ثواني (جملة جاذبة وخط أكبر)</span></label>

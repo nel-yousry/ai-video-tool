@@ -6,7 +6,7 @@ const Keys = (() => {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
-  const SERVICES = ['gemini', 'anthropic', 'openai', 'openrouter', 'opencode', 'groq', 'mistral', 'cerebras', 'deepseek', 'kimi', 'pexels', 'horde'];
+  const SERVICES = ['gemini', 'anthropic', 'openai', 'openrouter', 'opencode', 'groq', 'mistral', 'cerebras', 'deepseek', 'kimi', 'pexels', 'horde', 'coverr'];
   const detect = (key, svc) => {
     const s = String(svc || '').toLowerCase();
     if (/gemini|google|aistudio/.test(s)) return 'gemini';
@@ -19,6 +19,7 @@ const Keys = (() => {
     if (/cerebras/.test(s)) return 'cerebras';
     if (/deepseek/.test(s)) return 'deepseek';
     if (/kimi|moonshot/.test(s)) return 'kimi';
+    if (/coverr/.test(s)) return 'coverr';
     if (/pexels/.test(s)) return 'pexels';
     if (/horde/.test(s)) return 'horde';
     if (/^AIza|^AQ\./.test(key)) return 'gemini';
