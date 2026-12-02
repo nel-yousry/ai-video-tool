@@ -5,5 +5,8 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
+  const p = u.pathname.slice(u.pathname.lastIndexOf('/') + 1) || './';
+  const known = FILES.some(f => f === p || f === './' + p || f.endsWith('/' + p));
+  if (!known) return; // never cache anything outside the fixed list
+  e.respondWith(fetch(e.request, { redirect: 'error', cache: 'no-cache' }).then(r => { if (r.ok && r.type === 'basic') { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request)));
 });

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://api.cerebras.ai https://openrouter.ai https://api.mistral.ai https://api.deepseek.com https://api.openai.com https://api.pexels.com https://images.pexels.com https://image.pollinations.ai https://stablehorde.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; require-trusted-types-for 'script'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://api.cerebras.ai https://openrouter.ai https://api.mistral.ai https://api.deepseek.com https://api.openai.com https://api.pexels.com https://images.pexels.com https://image.pollinations.ai https://stablehorde.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d14">
@@ -28,6 +28,7 @@
     <button id="btn-unlock">فتح</button><div id="lockmsg" class="err"></div>
   </div>
   <div id="keyactions">
+    <label>كلمة سر لحماية المفاتيح (موصى بها، 8 حروف أو أكتر)<input id="storepass" type="password" autocomplete="new-password" placeholder="لو سبتها فاضية المفاتيح هتفضل في الذاكرة بس وتتمسح لما تقفل الصفحة"></label>
     <label class="file"><span>ارفع ملف الإكسل (key | label | service)</span><input type="file" id="xlsx" accept=".xlsx,.xls,.csv"></label>
     <details class="more"><summary>إضافة مفتاح يدوي (Pexels للصور، AI Horde، ...)</summary>
       <div class="grid">
@@ -38,9 +39,9 @@
       <p class="hint">Pexels: مفتاح مجاني فوري من pexels.com/api. بيدي صور حقيقية بدل صور الذكاء الاصطناعي.</p>
     </details>
     <details class="more"><summary>🔐 أمان المفاتيح</summary>
-      <label>قفل المفاتيح بكلمة سر (تشفير AES على الموبايل)<input id="newpass" type="password" autocomplete="new-password" placeholder="كلمة سر جديدة (6 حروف على الأقل)"></label>
-      <div class="row"><button id="btn-setpass" class="secondary">تفعيل القفل</button><button id="btn-nopass" class="secondary">إلغاء القفل</button></div>
-      <p class="hint">لو نسيت كلمة السر لازم ترفع الملف تاني. القفل بيتقفل تلقائيا لو سبت الصفحة 10 دقايق.</p>
+      <label>تغيير/تفعيل كلمة السر (تشفير AES-GCM على الموبايل)<input id="newpass" type="password" autocomplete="new-password" placeholder="كلمة سر جديدة (8 حروف على الأقل)"></label>
+      <div class="row"><button id="btn-setpass" class="secondary">حفظ مشفر</button><button id="btn-nopass" class="secondary">إلغاء الحفظ (ذاكرة بس)</button></div>
+      <p class="hint">المفاتيح مش بتتخزن أبدا من غير تشفير. لو نسيت كلمة السر ارفع الملف تاني. بيتقفل لوحده لو سبت الصفحة 10 دقايق.</p>
     </details>
     <div class="row">
       <button id="btn-test" class="secondary" disabled>اختبار المفاتيح (بدون تكلفة)</button>

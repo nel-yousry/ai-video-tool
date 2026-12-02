@@ -1,5 +1,5 @@
 // Key storage. Keys live ONLY in this browser (localStorage), optionally encrypted with a passphrase
-// (PBKDF2-SHA256 250k iterations + AES-GCM). They are only ever sent to the matching provider (see Net in api.js).
+// (PBKDF2-SHA256 600k iterations + AES-GCM). They are only ever sent to the matching provider (see Net in api.js).
 const Keys = (() => {
   const LS = 'aivt.keys.v2', MAX_FILE = 2 * 1024 * 1024, MAX_KEYS = 60;
   let cache = [], pass = null; // pass only lives in memory
@@ -52,22 +52,21 @@ const Keys = (() => {
 
   async function derive(p, salt) {
     const base = await crypto.subtle.importKey('raw', enc.encode(p), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
+  // Keys are only ever written to storage ENCRYPTED. Without a passphrase they live in memory only (gone on reload).
   async function persist() {
-    if (!cache.length) { localStorage.removeItem(LS); return; }
-    if (pass) {
-      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await derive(pass, salt), enc.encode(JSON.stringify(cache))));
-      localStorage.setItem(LS, JSON.stringify({ v: 2, enc: true, salt: b64(salt), iv: b64(iv), ct: b64(ct) }));
-    } else localStorage.setItem(LS, JSON.stringify({ v: 2, enc: false, keys: cache }));
+    if (!cache.length || !pass) { localStorage.removeItem(LS); return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await derive(pass, salt), enc.encode(JSON.stringify(cache))));
+    localStorage.setItem(LS, JSON.stringify({ v: 3, enc: true, salt: b64(salt), iv: b64(iv), ct: b64(ct) }));
   }
   const stored = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } };
   const isLocked = () => { const s = stored(); return !!(s && s.enc && !pass); };
   async function init() { // plain storage loads immediately; encrypted waits for unlock
     const s = stored(); if (!s) return 'empty';
     if (s.enc) return 'locked';
-    cache = Array.isArray(s.keys) ? s.keys.filter(k => looksKey(k.key)) : []; return 'ready';
+    localStorage.removeItem(LS); return 'empty'; // legacy plain-text store: discard
   }
   async function unlock(p) {
     const s = stored(); if (!s || !s.enc) return true;
@@ -97,7 +96,7 @@ const Keys = (() => {
     key = String(key || '').trim(); if (!SERVICES.includes(service) || !looksKey(key)) throw new Error('المفتاح شكله مش صح');
     return merge([{ key, label: label || '', service }]);
   }
-  async function forget() { cache = []; pass = null; localStorage.removeItem(LS); localStorage.removeItem('aivt.keys.v1'); }
+  async function forget() { cache = []; pass = null; localStorage.removeItem(LS); localStorage.removeItem('aivt.keys.v1'); localStorage.removeItem('aivt.keys.v2'); }
   const lockNow = () => { cache = []; pass = null; };
   const load = () => cache;
   const byService = s => cache.filter(k => k.service === s);

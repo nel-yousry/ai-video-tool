@@ -28,18 +28,27 @@ async function startup() {
   const st = await Keys.init(); refreshKeys();
   if (st === 'locked') $('unlockpass').focus();
 }
+let fails = 0;
 $('btn-unlock').onclick = async () => {
+  const btn = $('btn-unlock'); btn.disabled = true;
+  if (fails) await new Promise(r => setTimeout(r, Math.min(30000, 1000 * 2 ** fails))); // slow down guessing
   const ok = await Keys.unlock($('unlockpass').value); $('unlockpass').value = '';
+  fails = ok ? 0 : fails + 1; btn.disabled = false;
   $('lockmsg').textContent = ok ? '' : 'كلمة السر غلط'; refreshKeys();
 };
 $('xlsx').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const n = await Keys.importFile(f); if (!n) alert('ماقدرتش ألاقي مفاتيح في الملف'); } catch (err) { alert('مشكلة في قراءة الملف: ' + (err.message || '')); }
+  try {
+    const p = $('storepass').value;
+    if (p && p.length < 8) { e.target.value = ''; return alert('كلمة السر لازم 8 حروف على الأقل'); }
+    const n = await Keys.importFile(f); if (!n) alert('ماقدرتش ألاقي مفاتيح في الملف');
+    if (p) { await Keys.setPassphrase(p); $('storepass').value = ''; }
+  } catch (err) { alert('مشكلة في قراءة الملف: ' + (err.message || '')); }
   e.target.value = ''; refreshKeys();
 });
 $('btn-add').onclick = async () => { try { await Keys.addOne($('addsvc').value, $('addkey').value); $('addkey').value = ''; refreshKeys(); } catch (e) { alert(e.message); } };
-$('btn-setpass').onclick = async () => { const p = $('newpass').value; if (p.length < 6) return alert('كلمة السر قصيرة'); await Keys.setPassphrase(p); $('newpass').value = ''; alert('المفاتيح اتقفلت بكلمة سر'); };
-$('btn-nopass').onclick = async () => { await Keys.setPassphrase(null); alert('اتلغى القفل (المفاتيح بقت بدون تشفير)'); };
+$('btn-setpass').onclick = async () => { const p = $('newpass').value; if (p.length < 8) return alert('كلمة السر قصيرة (8 حروف على الأقل)'); await Keys.setPassphrase(p); $('newpass').value = ''; alert('المفاتيح اتقفلت بكلمة سر'); };
+$('btn-nopass').onclick = async () => { await Keys.setPassphrase(null); alert('اتلغى الحفظ: المفاتيح في الذاكرة بس لحد ما تقفل الصفحة'); };
 $('btn-forget').onclick = async () => { if (confirm('تمسح المفاتيح من الموبايل؟')) { await Keys.forget(); refreshKeys(); } };
 $('btn-wipe').onclick = async () => { if (confirm('تمسح كل البيانات (مفاتيح وتاريخ)؟')) { await Keys.forget(); localStorage.clear(); sessionStorage.clear(); location.reload(); } };
 $('btn-test').onclick = async () => {
@@ -138,4 +147,5 @@ $('btn-regen').onclick = async () => {
 };
 document.querySelectorAll('.copy').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($(b.dataset.for).value); b.textContent = 'اتنسخ'; setTimeout(() => { b.textContent = 'نسخ'; }, 1200); } catch {} });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (window.top !== window.self) { document.body.replaceChildren(); throw new Error('framed'); } // clickjacking guard
 startup();

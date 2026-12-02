@@ -5,7 +5,7 @@ This app has no server. Everything runs in the browser on the phone. The main ri
 ## Applied in the code
 
 - [x] **No key in the repo.** Keys are read from the user's xlsx in the browser and stored only in localStorage. `.gitignore` blocks xlsx, csv, env and key files. `scripts/scan-secrets.sh` scans for key patterns (run it before every push; it can be a pre-commit hook).
-- [x] **Optional encryption at rest.** A passphrase encrypts the stored keys with AES-GCM (PBKDF2-SHA256, 250,000 iterations, random salt and IV). The passphrase is never stored. The page re-locks after 10 minutes in the background.
+- [x] **Keys are never stored in plain text.** With a passphrase (8+ characters) they are saved encrypted. Without one they stay in memory only and vanish when the page closes. Failed unlock attempts are slowed down. A passphrase encrypts the stored keys with AES-GCM (PBKDF2-SHA256, 600,000 iterations as OWASP recommends, random salt and IV per save). The passphrase is never stored. The page re-locks after 10 minutes in the background.
 - [x] **Keys only go to their own provider.** All network calls go through one wrapper (`Net.fetch`): https only, fixed host allowlist, no cookies, no referrer, no redirects. Keys are sent in headers, never in URLs. Error text is scrubbed of anything key-shaped before it is shown.
 - [x] **Strict Content Security Policy** (meta tag): no inline scripts or styles, no eval, no frames or objects, `connect-src` limited to the providers above, `base-uri` and `form-action` locked. This limits what an injected script could do and where it could send keys.
 - [x] **No `innerHTML` with data.** All UI is built with DOM APIs and `textContent`. Model output is untrusted: it is length-clamped, stripped of control characters and angle brackets, and only ever shown as text.
@@ -15,6 +15,26 @@ This app has no server. Everything runs in the browser on the phone. The main ri
 - [x] **Spend guard.** Paid OpenAI images are off by default and need a confirmation tap. Nothing paid runs silently.
 - [x] **Service worker caches only this site's own files**, never API calls or keys.
 - [x] **Wipe button** removes keys and all local data.
+
+- [x] **Trusted Types required** (`require-trusted-types-for 'script'`) so no string can reach an HTML or script sink.
+- [x] **Anti-framing guard** (GitHub Pages cannot send `frame-ancestors`): the page blanks itself if it is loaded inside a frame.
+- [x] **Service worker is locked down**: fixed file list only, `redirect: error`, only basic 200 responses cached, network first, never touches cross-origin or API calls.
+- [x] **Vendored dependency integrity**: `vendor/SHA256SUMS` records the hash of the SheetJS build (0.20.3 from cdn.sheetjs.com).
+
+## Findings from research and what was done
+
+| Finding | Source | Action |
+| --- | --- | --- |
+| All GitHub Pages sites of one account share one origin, so localStorage is shared with every other project site on `<user>.github.io`. A bug in any sibling site can read it. | https://tomashubelbauer.github.io/github-pages-local-storage/ and https://github.com/astrapi69/bibliogon/issues/991 | Keys are only stored encrypted, or in memory only. Best fix: host this tool on its own origin (separate GitHub org or custom domain). Not done yet, needs the user's decision. |
+| Google API keys in public pages can silently authenticate to Gemini and cause large bills. | https://www.reddit.com/r/cybersecurity/comments/1rjpijd/2863_google_api_keys_on_public_websites_now/ and https://cloud.google.com/blog/topics/developers-practitioners/api-keys-are-open-secrets | No key is in the site or repo. Users should restrict keys and set quotas/budgets in Google Cloud. |
+| Real incidents: keys found in vibe-coded frontend source, losses of $40 to $300. | https://www.reddit.com/r/vibecoding/comments/1qy7vph/i_let_claude_write_my_frontend_js_and_just_found/ and https://www.reddit.com/r/GeminiAI/comments/1ngvbmk/lost_300_due_to_an_api_key_leak_from_vibe_coding/ | Secret scan script, .gitignore, rules below. |
+| Model output is untrusted (OWASP LLM05 Improper Output Handling, LLM01 Prompt Injection). | https://genai.owasp.org/llmrisk2023-24/llm02-insecure-output-handling/ and https://learn.microsoft.com/en-us/security/zero-trust/catalog-ai-attack-techniques/insecure-output-handling | Clamp, strip, text-only rendering, Trusted Types, topic wrapped as data. |
+| Service workers can persist stale or poisoned code and intercept all requests. | https://wstg.owasp.org/latest/15-Client-side/18-Service_Workers/ and https://progressivewebapps.com/security/service-worker-security/ | Allowlist, redirect error, basic responses only. If a bad version ever ships, bump the cache name `aivt-v2` or delete `sw.js` content to unregister. |
+| CSP must cover script-src, object-src and base-uri to stop XSS. `'self'` can be bypassed by JSONP or uploads on the same origin. | https://developer.chrome.com/docs/lighthouse/best-practices/csp-xss and https://centralcsp.com/en/blog/jsonp-csp-bypass | All three set. The repo has no JSONP endpoints or user-uploaded files. |
+| PBKDF2-SHA256 should use 600k iterations. GCM nonce must be unique per encryption. | https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html and https://wstg.owasp.org/latest/13-Weak_Cryptography/04-Weak_Cryptographic_Primitives/ | 600k iterations, new random salt and IV on every save. |
+| Supply chain attacks on popular npm packages (axios, March 2026). | https://www.microsoft.com/en-us/security/blog/2026/04/01/mitigating-the-axios-npm-supply-chain-compromise/ | No npm runtime dependencies. One vendored file with a recorded hash. No CDN scripts. |
+| Account takeover and subdomain takeover risks for Pages. | https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/08-Subdomain_Takeover/ | No custom domain used. Turn on 2FA for the GitHub account. |
+| SheetJS 0.18.5 vulnerable (CVE-2023-30533, CVE-2024-22363). | https://cdn.sheetjs.com/advisories/CVE-2023-30533 and https://github.com/advisories/GHSA-5pgg-2g8v-p4x9 | Upgraded to 0.20.3. |
 
 ## Rules for anyone editing this repo (including AI assistants)
 
@@ -34,6 +54,11 @@ This app has no server. Everything runs in the browser on the phone. The main ri
 - GitHub Pages cannot set HTTP security headers, so `frame-ancestors` and similar headers are not available. The meta CSP covers script and connection control.
 - Free image services (Pollinations, AI Horde) receive the scene description text.
 - If a key ever leaks, revoke it at the provider immediately. Keys that were pasted into chats or printed in logs should be rotated.
+
+## More sources
+
+- GitHub's CSP journey: https://github.blog/engineering/platform-security/githubs-csp-journey/
+- Lighthouse CSP XSS audit: https://developer.chrome.com/docs/lighthouse/best-practices/csp-xss
 
 ## Sources used for this checklist
 
