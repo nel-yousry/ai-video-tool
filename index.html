@@ -28,7 +28,10 @@
     <button id="btn-unlock">فتح</button><div id="lockmsg" class="err"></div>
   </div>
   <div id="keyactions">
-    <label>كلمة سر لحماية المفاتيح (موصى بها، 8 حروف أو أكتر)<input id="storepass" type="password" autocomplete="new-password" placeholder="لو سبتها فاضية المفاتيح هتفضل في الذاكرة بس وتتمسح لما تقفل الصفحة"></label>
+    <div id="keystatus" class="status" role="status"></div>
+    <label>كلمة سر لحماية المفاتيح (8 حروف أو أكتر)<input id="storepass" type="password" autocomplete="new-password" placeholder="اكتب كلمة سر، وبعدين اضغط حفظ وتشفير"></label>
+    <div id="passhint" class="hint"></div>
+    <button id="btn-save" type="button" class="primary">🔐 حفظ وتشفير المفاتيح</button>
     <label class="file"><span>ارفع ملف الإكسل (key | label | service)</span><input type="file" id="xlsx" accept=".xlsx,.xls,.csv"></label>
     <details class="more"><summary>إضافة مفتاح يدوي (اختياري)</summary>
       <div class="grid">

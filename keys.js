@@ -76,6 +76,7 @@ const Keys = (() => {
     } catch { return false; }
   }
   async function setPassphrase(p) { pass = p || null; await persist(); }
+  const isSaved = () => !!(pass && cache.length && stored() && stored().enc);
   const hasPass = () => !!pass || !!(stored() && stored().enc);
 
   async function importFile(file) {
@@ -104,5 +105,5 @@ const Keys = (() => {
   const list = () => cache.map(c => ({ service: c.service, pos: cache.filter(z => z.service === c.service).indexOf(c) + 1, id: c.service + '#' + (cache.filter(z => z.service === c.service).indexOf(c) + 1) }));
   const summary = () => { const c = {}; cache.forEach(k => c[k.service] = (c[k.service] || 0) + 1); return c; };
   const scrub = t => { let s = String(t); for (const k of cache) s = s.split(k.key).join('[key]'); return s.replace(/(AIza|AQ\.|sk-[a-z]*-?|gsk_|csk-)[A-Za-z0-9_\-\.]{12,}/g, '[key]'); };
-  return { idOf, list, importFile, addOne, load, forget, byService, summary, scrub, init, unlock, lockNow, isLocked, setPassphrase, hasPass, SERVICES };
+  return { isSaved, idOf, list, importFile, addOne, load, forget, byService, summary, scrub, init, unlock, lockNow, isLocked, setPassphrase, hasPass, SERVICES };
 })();

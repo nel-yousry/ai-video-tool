@@ -14,7 +14,16 @@ function step(name, state) {
 const bar = p => { $('barfill').style.width = Math.round(p * 100) + '%'; };
 const audioCtx = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); return ctx; };
 
+function keyStatus() {
+  const tot = Object.values(Keys.summary()).reduce((x, y) => x + y, 0), st = $('keystatus'); st.className = 'status';
+  if (Keys.isLocked()) { st.textContent = '🔒 المفاتيح مقفولة. اكتب كلمة السر وافتح.'; st.classList.add('warn'); }
+  else if (!tot) { st.textContent = 'مفيش مفاتيح لسه. ارفع ملف الإكسل.'; }
+  else if (Keys.isSaved()) { st.textContent = '✓ ' + tot + ' مفتاح اتحفظوا ومتشفرين على موبايلك'; st.classList.add('ok'); }
+  else { st.textContent = '⚠ ' + tot + ' مفتاح في الذاكرة بس، هيتمسحوا لو قفلت الصفحة. اكتب كلمة سر واضغط "حفظ وتشفير".'; st.classList.add('warn'); }
+  $('btn-save').disabled = !tot || Keys.isLocked();
+}
 function refreshKeys() {
+  keyStatus();
   const s = Keys.summary(), tot = Object.values(s).reduce((a, b) => a + b, 0), locked = Keys.isLocked();
   const chips = $('keychips'); chips.replaceChildren();
   if (locked) chips.append(h('span', { class: 'chip off' }, '🔒 مقفولة'));
@@ -37,13 +46,21 @@ $('btn-unlock').onclick = async () => {
   fails = ok ? 0 : fails + 1; btn.disabled = false;
   $('lockmsg').textContent = ok ? '' : 'كلمة السر غلط'; refreshKeys();
 };
+$('storepass').addEventListener('input', () => { const n = $('storepass').value.length; $('passhint').textContent = n === 0 ? '' : n < 8 ? 'كلمة السر قصيرة، فاضل ' + (8 - n) + ' حروف على الأقل.' : 'كلمة السر كويسة ✓'; $('passhint').className = 'hint ' + (n >= 8 ? 'okc' : n ? 'errc' : ''); });
+$('btn-save').onclick = async () => {
+  const p = $('storepass').value;
+  if (p.length < 8) { $('passhint').textContent = 'كلمة السر لازم 8 حروف على الأقل.'; $('passhint').className = 'hint errc'; return; }
+  const b = $('btn-save'); b.disabled = true; b.textContent = 'بيتشفر...';
+  try { await Keys.setPassphrase(p); $('storepass').value = ''; $('passhint').textContent = 'اتحفظت ✓ هتحتاج الكلمة دي كل ما تفتح الأداة.'; $('passhint').className = 'hint okc'; } catch { $('passhint').textContent = 'حصلت مشكلة في الحفظ.'; $('passhint').className = 'hint errc'; }
+  b.textContent = '🔐 حفظ وتشفير المفاتيح'; refreshKeys();
+};
 $('xlsx').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const p = $('storepass').value;
-    if (p && p.length < 8) { e.target.value = ''; return alert('كلمة السر لازم 8 حروف على الأقل'); }
-    const n = await Keys.importFile(f); if (!n) alert('ماقدرتش ألاقي مفاتيح في الملف');
-    if (p) { await Keys.setPassphrase(p); $('storepass').value = ''; }
+    const n = await Keys.importFile(f); if (!n) alert('ماقدرتش ألاقي مفاتيح في الملف'); else { $('passhint').textContent = 'اتقرا ' + n + ' مفتاح. ' + (p ? '' : 'اكتب كلمة سر واضغط حفظ وتشفير عشان يتحفظوا.'); $('passhint').className = 'hint okc'; }
+    if (p && p.length >= 8) { await Keys.setPassphrase(p); $('storepass').value = ''; $('passhint').textContent = 'اتقرا ' + n + ' مفتاح واتحفظوا مشفرين ✓'; }
+    else if (p) { $('passhint').textContent = 'اتقرا ' + n + ' مفتاح، بس كلمة السر قصيرة (8 حروف على الأقل) فمتحفظوش. هم في الذاكرة بس.'; $('passhint').className = 'hint errc'; }
   } catch (err) { alert('مشكلة في قراءة الملف: ' + (err.message || '')); }
   e.target.value = ''; refreshKeys();
 });
@@ -123,6 +140,7 @@ async function generateAssets() {
   if (badV) log('تنبيه: ' + badV + ' مشهد من غير صوت.');
 }
 
+const fname = t => (String(t).replace(/[\\/:*?"<>|\u0000-\u001f\u200e\u200f]/g, '').replace(/\s+/g, '_').replace(/^[._]+|[._]+$/g, '').slice(0, 80)) || 'video';
 const fmt = t => { const ms = Math.round(t * 1000), p = (n, l = 2) => String(n).padStart(l, '0'); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
 async function assemble(keep) {
   const { opt, scenes } = project, rtl = opt.lang !== 'en';
@@ -133,8 +151,8 @@ async function assemble(keep) {
   const th = Render.thumbnail(scenes[0].img, project.title, rtl);
   if (outUrl && !keep) URL.revokeObjectURL(outUrl);
   outUrl = URL.createObjectURL(out.blob);
-  $('player').src = outUrl; const dl = $('dl-video'); dl.href = outUrl; dl.download = 'video.' + out.ext; dl.textContent = 'تحميل الفيديو (' + out.ext.toUpperCase() + ')';
-  $('thumb').src = th.toDataURL('image/png'); $('dl-thumb').href = $('thumb').src;
+  $('player').src = outUrl; const dl = $('dl-video'); dl.href = outUrl; dl.download = fname(project.title) + '.' + out.ext; dl.textContent = 'تحميل الفيديو (' + out.ext.toUpperCase() + ')';
+  $('thumb').src = th.toDataURL('image/png'); $('dl-thumb').href = $('thumb').src; $('dl-thumb').download = fname(project.title) + '_thumbnail.png'; $('dl-srt').download = fname(project.title) + '.srt';
   let t = 0.3, srt = ''; sc.forEach((s, i) => { srt += `${i + 1}\n${fmt(t)} --> ${fmt(t + s.dur - 0.1)}\n${s.text}\n\n`; t += s.dur; });
   $('dl-srt').href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' }));
   $('o-title').value = project.title; const credits = scenes.map(s => s.credit).filter(Boolean); $('o-desc').value = project.description + (credits.length ? '\n\nImage credits:\n' + [...new Set(credits)].join('\n') : ''); $('o-tags').value = project.hashtags.join(' ');
@@ -195,7 +213,7 @@ function addBatchCard(r) {
   const v = h('video', { controls: '', playsinline: '' }); v.src = r.url;
   const dl = (href, name, txt) => { const a = h('a', { class: 'btn secondary', download: name }, txt); a.href = href; return a; };
   const card = h('div', { class: 'bcard' }, h('h3', {}, r.title), v,
-    h('div', { class: 'row' }, dl(r.url, 'video.' + r.ext, 'الفيديو'), dl(r.thumb, 'thumbnail.png', 'الصورة'), dl(r.srt, 'subtitles.srt', 'الترجمة')),
+    h('div', { class: 'row' }, dl(r.url, fname(r.title) + '.' + r.ext, 'الفيديو'), dl(r.thumb, fname(r.title) + '_thumbnail.png', 'الصورة'), dl(r.srt, fname(r.title) + '.srt', 'الترجمة')),
     ...mk('الوصف', r.desc, 3), ...mk('الهاشتاجات', r.tags, 1));
   $('batch-out').append(card);
 }

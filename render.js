@@ -26,9 +26,15 @@ const Render = (() => {
     const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, `hsl(${h},60%,28%)`); gr.addColorStop(1, `hsl(${(h + 50) % 360},70%,12%)`);
     g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
   }
-  function drawCover(g, img, scale, dx) {
+  function drawCover(g, img, scale, dx, dy) {
     const iw = img.width, ih = img.height, s = Math.max(W / iw, H / ih) * scale;
-    const w = iw * s, h = ih * s; g.drawImage(img, (W - w) / 2 + dx, (H - h) / 2, w, h);
+    const w = iw * s, h = ih * s; g.drawImage(img, (W - w) / 2 + dx, (H - h) / 2 + (dy || 0), w, h);
+  }
+  // Ken Burns: a different slow move per scene (zoom in/out, pan left/right/up, diagonal), eased.
+  const MOVES = [[1.05, 1.22, 0, 0, 0, 0], [1.18, 1.18, -40, 40, 0, 0], [1.22, 1.05, 0, 0, 0, 0], [1.18, 1.18, 40, -40, 0, 0], [1.18, 1.18, 0, 0, 60, -60], [1.08, 1.2, -30, 30, 40, -40]];
+  function drawMove(g, img, i, p) {
+    const m = MOVES[i % MOVES.length], e = p * p * (3 - 2 * p), L = (a, b) => a + (b - a) * e;
+    drawCover(g, img, L(m[0], m[1]), L(m[2], m[3]), L(m[4], m[5]));
   }
   function wrap(g, text, maxW) {
     const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
@@ -107,7 +113,10 @@ const Render = (() => {
         let i = 0; while (i < scenes.length - 1 && now >= starts[i + 1]) i++;
         const s = scenes[i], p = Math.min(1, Math.max(0, (now - starts[i]) / s.dur));
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-        drawCover(g, s.img, 1.04 + 0.08 * (i % 2 ? 1 - p : p), (i % 2 ? 1 : -1) * 14 * (p - 0.5)); aiBadge(g);
+        drawMove(g, s.img, i, p);
+        const XF = 0.4, left = starts[i] + s.dur - now;
+        if (i < scenes.length - 1 && left < XF) { g.globalAlpha = 1 - left / XF; drawMove(g, scenes[i + 1].img, i + 1, 0); g.globalAlpha = 1; }
+        aiBadge(g);
         const gr = g.createLinearGradient(0, H * 0.5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, H * 0.5, W, H * 0.5);
         const ch = chunks(s.text), k = Math.min(ch.length - 1, Math.floor(p * ch.length));
         if (now >= starts[i] - 0.05 && now < starts[i] + s.dur) drawSub(g, ch[k], rtl, HOOK && i === 0 && now < 3.2);
