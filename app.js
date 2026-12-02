@@ -81,9 +81,13 @@ document.addEventListener('visibilitychange', () => {
 
 async function mapLimit(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); }
 
-const curOpt = topic => ({ topic, lang: $('lang').value, n: +$('nscenes').value, style: $('style').value, tone: $('tone').value, voice: $('voice').value, hook: $('hook').checked });
+const curOpt = topic => ({ topic, lang: $('lang').value, n: +$('nscenes').value, style: $('style').value, tone: $('tone').value, voice: $('voice').value, hook: $('hook').checked, tags: +$('tags').value, titleStyle: $('titlestyle').value, emoji: $('emoji').value === '1', descLen: $('desclen').value, cta: $('cta').value === '1' });
+function applyCfg() {
+  Render.configure({ aspect: $('aspect').value, subOn: $('sub-on').value === '1', subSize: +$('sub-size').value, subColor: $('sub-color').value, subPos: +$('sub-pos').value, subBg: $('sub-bg').value, xf: +$('xf').value, motion: +$('motion').value, intro: $('intro').value.trim(), outro: $('outro').value.trim(), wm: $('wm').value.trim(), wmPos: $('wmpos').value, rate: +$('v-rate').value });
+  Api.cfg.aspect = $('aspect').value; Api.cfg.tone = $('v-tone').value; Api.cfg.imgsrc = $('imgsrc').value;
+}
 async function produce(topic, keep) {
-  const opt = curOpt(topic);
+  applyCfg(); const opt = curOpt(topic);
   $('s-prog').hidden = false; if (!keep) { $('s-script').hidden = true; $('s-out').hidden = true; } $('steps').replaceChildren(); bar(0);
   await audioCtx().resume();
   step('script', 'on');
@@ -155,9 +159,11 @@ async function generateAssets() {
 const fname = t => (String(t).replace(/[\\/:*?"<>|\u0000-\u001f\u200e\u200f]/g, '').replace(/\s+/g, '_').replace(/^[._]+|[._]+$/g, '').slice(0, 80)) || 'video';
 const fmt = t => { const ms = Math.round(t * 1000), p = (n, l = 2) => String(n).padStart(l, '0'); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
 async function assemble(keep) {
-  const { opt, scenes } = project, rtl = opt.lang !== 'en';
+  applyCfg(); const { opt, scenes } = project, rtl = opt.lang !== 'en';
   step('video', 'on');
-  const sc = scenes.map(s => ({ text: s.text, img: s.img, audio: s.audio, dur: s.audio ? s.audio.duration + 0.35 : Math.max(2.5, s.text.split(/\s+/).length / 2.6) }));
+  const rate = +$('v-rate').value || 1, gap = +$('gap').value, mind = +$('mindur').value, outro = $('outro').value.trim();
+  const sc = scenes.map(s => ({ text: s.text, img: s.img, vid: s.vid, audio: s.audio, dur: Math.max(mind, s.audio ? s.audio.duration / rate + gap : Math.max(2.5, s.text.split(/\s+/).length / 2.6)) }));
+  if (outro && sc.length) sc[sc.length - 1].dur += 2.6;
   const out = await Render.build(sc, audioCtx(), rtl, p => bar(0.75 + 0.2 * p), { mood: $('music').value, vol: +$('musicvol').value / 100 });
   step('video', 'done'); step('thumb', 'on');
   const th = Render.thumbnail(scenes[0].img, project.title, rtl);
@@ -189,7 +195,22 @@ function renderScenes() {
     regen.addEventListener('click', async () => { regen.disabled = true; await loadSceneImage(s, i + Math.floor(Math.random() * 50)); regen.disabled = false; });
     const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
     up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.vid = null; s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; s.credit = ''; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
-    box.append(h('div', { class: 'scene', 'data-i': i }, h('div', { class: 'pic' }, img, src), h('div', { class: 'col' }, ta, h('div', { class: 'btns' }, regen, h('label', {}, 'رفع صورة', up)))));
+    const upv = h('input', { type: 'file', accept: 'video/mp4,video/webm,video/quicktime' });
+    upv.addEventListener('change', async () => {
+      const f = upv.files[0]; upv.value = ''; if (!f) return;
+      if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return alert('الملف لازم يكون mp4 أو webm أو mov');
+      if (f.size > 60 * 1024 * 1024) return alert('الفيديو أكبر من 60 ميجا. قصّه أو صغّره الأول.');
+      try {
+        applyCfg();
+        const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(f);
+        await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('decode')); setTimeout(() => rej(new Error('timeout')), 20000); });
+        v.currentTime = 0.1; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500); });
+        const cv = document.createElement('canvas'); cv.width = Render.W; cv.height = Render.H; const g = cv.getContext('2d'), k = Math.max(Render.W / v.videoWidth, Render.H / v.videoHeight), w = v.videoWidth * k, hh = v.videoHeight * k;
+        g.drawImage(v, (Render.W - w) / 2, (Render.H - hh) / 2, w, hh);
+        s.vid = v; s.img = cv; s.thumbSrc = cv.toDataURL('image/jpeg', 0.7); s.source = 'فيديو من موبايلك'; s.credit = ''; s.failed = false; s.dirtyImg = false; updateScene(i);
+      } catch { alert('مقدرتش أفتح الفيديو ده. جرّب mp4 (H.264).'); }
+    });
+    box.append(h('div', { class: 'scene', 'data-i': i }, h('div', { class: 'pic' }, img, src), h('div', { class: 'col' }, ta, h('div', { class: 'btns' }, regen, h('label', {}, 'رفع صورة', up), h('label', {}, 'رفع فيديو', upv)))));
   });
 }
 function updateScene(i) {
@@ -294,14 +315,40 @@ $('btn-voice').onclick = async () => {
   b.disabled = false; b.textContent = old;
 };
 
-// ---- remember non-secret preferences ----
+// ---- remember non-secret preferences (generic: every [data-pref] control) ----
 (() => {
-  const ids = ['lang', 'nscenes', 'style', 'voice', 'tone', 'music', 'musicvol'], LS = 'aivt_prefs';
+  const LS = 'aivt_prefs', els = [...document.querySelectorAll('[data-pref]')];
   let p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { }
-  for (const id of ids) { const e = $(id); if (typeof p[id] === 'string' && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === p[id]))) e.value = p[id].slice(0, 80); }
-  if (typeof p.hook === 'boolean') $('hook').checked = p.hook;
-  if (typeof p.useclip === 'boolean') $('useclip').checked = p.useclip;
+  const get = e => e.type === 'checkbox' ? e.checked : e.value;
+  for (const e of els) {
+    const v = p[e.id]; if (v === undefined) continue;
+    if (e.type === 'checkbox') { if (typeof v === 'boolean') e.checked = v; }
+    else if (typeof v === 'string' && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === v))) e.value = v.slice(0, 80);
+  }
   Render.setHook($('hook').checked);
-  const save = () => { const o = {}; ids.forEach(id => { o[id] = $(id).value; }); o.hook = $('hook').checked; o.useclip = $('useclip').checked; Render.setHook(o.hook); try { localStorage.setItem(LS, JSON.stringify(o)); } catch { } };
-  [...ids, 'hook', 'useclip'].forEach(id => $(id).addEventListener('change', save));
+  const save = () => { const o = {}; els.forEach(e => { o[e.id] = get(e); }); Render.setHook($('hook').checked); try { localStorage.setItem(LS, JSON.stringify(o)); } catch { } };
+  els.forEach(e => e.addEventListener('change', save));
+  els.forEach(e => e.addEventListener('input', save));
+  $('btn-reset').onclick = () => { if (!confirm('ترجّع كل الإعدادات للأصل؟ (المفاتيح مش هتتمسح)')) return; ['aivt_prefs', 'aivt_label'].forEach(k => { try { localStorage.removeItem(k); } catch { } }); location.reload(); };
+})();
+
+// ---- "؟" help icons ----
+(() => {
+  const H = {
+    lang: 'لغة الكلام والكتابة في الفيديو.', nscenes: 'كل ما المشاهد أكتر الفيديو أطول وبياخد وقت أكتر في التصنيع.', style: 'شكل الصور اللي بتتولد. مش بيأثر على صور الستوك الحقيقية.',
+    voice: 'اسم الصوت اللي هيقرا السكريبت. جرّب كذا واحد.', tone: 'نوع المحتوى بيساعد الذكاء الاصطناعي يكتب بالأسلوب المناسب.', music: 'موسيقى بتتولد جوه الموبايل وملهاش حقوق.', musicvol: 'علّيها أو وطّيها. الأحسن تبقى أوطى من الصوت.',
+    hook: 'أول 3 ثواني بجملة جاذبة وخط أكبر عشان الناس ماتعملش سكرول.', useclip: 'لو عندك مفتاح Coverr بيستخدم فيديوهات حقيقية بدل صور ثابتة.', useoai: 'لو الصور المجانية فشلت بيستخدم OpenAI، وده بيخصم من رصيدك.',
+    'sub-on': 'إظهار أو إخفاء الكلام المكتوب على الفيديو.', 'sub-size': 'حجم خط الترجمة. الكبير أوضح على الموبايل.', 'sub-color': 'لون كلام الترجمة.', 'sub-pos': 'مكان الترجمة على الشاشة. خليها بعيد عن أزرار المنصة اللي تحت.', 'sub-bg': 'حدود غامقة حوالين الحروف، أو مربع شفاف ورا الكلام.',
+    'v-tone': 'بتقول للصوت يقرا بإحساس معين، زي هادي أو حماسي.', 'v-rate': 'سرعة الكلام. الأسرع بيناسب الشورتس.', gap: 'الوقفة الصغيرة بعد كل مشهد.', mindur: 'لو المشهد قصير، نمدّه لحد المدة دي.',
+    motion: 'حركة تقريب وإبعاد بطيئة على الصور عشان ماتبقاش ثابتة.', xf: 'طريقة الانتقال من مشهد للي بعده. القطع المباشر أسرع.',
+    aspect: '9:16 للشورتس والريلز وتيك توك، 1:1 للمربع، 16:9 ليوتيوب العادي.', imgsrc: 'تلقائي بيجرب الأحسن. ستوك بس يعني صور حقيقية. الذكاء الاصطناعي الأول بيجرب توليد الصور قبل.',
+    intro: 'كلمة قصيرة بتظهر في أول ثانيتين. سيبها فاضية لو مش عايزها.', outro: 'كلمة بتظهر في آخر ثانيتين، زي "تابعني". بتزود حوالي ثانيتين على الفيديو.', wm: 'اسم قناتك بيظهر صغير على الفيديو كله.', wmpos: 'مكان العلامة المائية.',
+    titlestyle: 'أسلوب كتابة العنوان المقترح.', emoji: 'إضافة إيموجي واحد في العنوان.', desclen: 'طول الوصف المقترح.', cta: 'جملة في آخر الوصف بتطلب لايك وتعليق.', tags: 'عدد الهاشتاجات اللي هتتكتب.'
+  };
+  for (const [id, t] of Object.entries(H)) {
+    const e = $(id); if (!e) continue; const lab = e.closest('label'); if (!lab) continue;
+    const b = h('button', { type: 'button', class: 'qm', 'aria-label': 'شرح' }, '؟'), tip = h('span', { class: 'tip', hidden: '' }, t);
+    b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); tip.hidden = !tip.hidden; });
+    lab.append(b, tip);
+  }
 })();
