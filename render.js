@@ -8,8 +8,18 @@ const Render = (() => {
     for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
     return ab;
   }
+  async function decodeVoice(ctx, v) {
+    if (v.wav) return ctx.decodeAudioData(b64ToBytes(v.b64).buffer);
+    return pcmToBuffer(ctx, v.b64, v.rate);
+  }
   const loadImg = (mime, b64) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = `data:${mime};base64,${b64}`; });
 
+  function fileToImg(file) {
+    return new Promise((res, rej) => {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 12e6) return rej(new Error('bad file'));
+      const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { res(i); }; i.onerror = rej; i.src = u;
+    });
+  }
   function fallbackCard(i) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     const hues = [210, 265, 330, 20, 160, 45]; const h = hues[i % hues.length];
@@ -86,5 +96,5 @@ const Render = (() => {
     lines.forEach((l, i) => { g.strokeText(l, W / 2, y0 + i * lh); g.fillText(l, W / 2, y0 + i * lh); });
     return c;
   }
-  return { loadImg, pcmToBuffer, fallbackCard, build, thumbnail, W, H };
+  return { fileToImg, loadImg, decodeVoice, pcmToBuffer, fallbackCard, build, thumbnail, W, H };
 })();
