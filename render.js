@@ -1,0 +1,90 @@
+// Client-side rendering: canvas + WebAudio + MediaRecorder -> video file. Nothing leaves the device.
+const Render = (() => {
+  const W = 720, H = 1280, FPS = 30;
+  const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  function pcmToBuffer(ctx, b64, rate) {
+    const bytes = b64ToBytes(b64), n = bytes.length >> 1, ab = ctx.createBuffer(1, n, rate), ch = ab.getChannelData(0);
+    const dv = new DataView(bytes.buffer);
+    for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
+    return ab;
+  }
+  const loadImg = (mime, b64) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = `data:${mime};base64,${b64}`; });
+
+  function fallbackCard(i) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const hues = [210, 265, 330, 20, 160, 45]; const h = hues[i % hues.length];
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, `hsl(${h},60%,28%)`); gr.addColorStop(1, `hsl(${(h + 50) % 360},70%,12%)`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
+  }
+  function drawCover(g, img, scale, dx) {
+    const iw = img.width, ih = img.height, s = Math.max(W / iw, H / ih) * scale;
+    const w = iw * s, h = ih * s; g.drawImage(img, (W - w) / 2 + dx, (H - h) / 2, w, h);
+  }
+  function wrap(g, text, maxW) {
+    const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur); return lines;
+  }
+  function drawSub(g, text, rtl) {
+    if (!text) return;
+    g.save(); g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 54px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+    const lines = wrap(g, text, W - 110), lh = 78, y0 = H * 0.70 - ((lines.length - 1) * lh) / 2;
+    g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,.9)'; g.fillStyle = '#fff';
+    lines.forEach((l, i) => { g.strokeText(l, W / 2, y0 + i * lh); g.fillText(l, W / 2, y0 + i * lh); });
+    g.restore();
+  }
+  const chunks = (text, n = 4) => { const w = text.split(/\s+/).filter(Boolean), o = []; for (let i = 0; i < w.length; i += n) o.push(w.slice(i, i + n).join(' ')); return o; };
+
+  function pickMime() {
+    const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  }
+
+  // scenes: [{text, img (canvas/img), audio (AudioBuffer|null), dur}]
+  async function build(scenes, ctx, rtl, onProg) {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const dest = ctx.createMediaStreamDestination();
+    const stream = cv.captureStream(FPS); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    const mime = pickMime();
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 3500000 } : {});
+    const parts = []; rec.ondataavailable = e => e.data.size && parts.push(e.data);
+    const done = new Promise(r => rec.onstop = r);
+    const starts = []; let t = 0.3; for (const s of scenes) { starts.push(t); t += s.dur; } const total = t + 0.4;
+    await ctx.resume();
+    const t0 = ctx.currentTime + 0.2; rec.start(250);
+    scenes.forEach((s, i) => { if (s.audio) { const src = ctx.createBufferSource(); src.buffer = s.audio; src.connect(dest); src.start(t0 + starts[i]); } });
+    let wake; try { wake = await navigator.wakeLock?.request('screen'); } catch {}
+    await new Promise(res => {
+      const frame = () => {
+        const now = ctx.currentTime - t0;
+        if (now >= total) return res();
+        let i = 0; while (i < scenes.length - 1 && now >= starts[i + 1]) i++;
+        const s = scenes[i], p = Math.min(1, Math.max(0, (now - starts[i]) / s.dur));
+        g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+        drawCover(g, s.img, 1.04 + 0.08 * (i % 2 ? 1 - p : p), (i % 2 ? 1 : -1) * 14 * (p - 0.5));
+        const gr = g.createLinearGradient(0, H * 0.5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, H * 0.5, W, H * 0.5);
+        const ch = chunks(s.text), k = Math.min(ch.length - 1, Math.floor(p * ch.length));
+        if (now >= starts[i] - 0.05 && now < starts[i] + s.dur) drawSub(g, ch[k], rtl);
+        onProg && onProg(now / total);
+        requestAnimationFrame(frame);
+      };
+      frame();
+    });
+    rec.stop(); await done; try { wake && wake.release(); } catch {}
+    const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+    return { blob: new Blob(parts, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm' };
+  }
+
+  function thumbnail(img, title, rtl) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    drawCover(g, img, 1.05, 0);
+    const gr = g.createLinearGradient(0, H * 0.25, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 78px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+    const lines = wrap(g, title, W - 90), lh = 104, y0 = H * 0.74 - ((lines.length - 1) * lh) / 2;
+    g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#000'; g.fillStyle = '#ffd84a';
+    lines.forEach((l, i) => { g.strokeText(l, W / 2, y0 + i * lh); g.fillText(l, W / 2, y0 + i * lh); });
+    return c;
+  }
+  return { loadImg, pcmToBuffer, fallbackCard, build, thumbnail, W, H };
+})();

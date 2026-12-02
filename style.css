@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0f1115;color:#eceff4;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:20px 16px 8px;text-align:center}
+h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#9aa4b2;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:8px 12px 24px}
+.card{background:#181b22;border:1px solid #262b36;border-radius:14px;padding:14px;margin:12px 0}
+h2{font-size:17px;margin:0 0 8px}
+label{display:block;margin:10px 0;font-size:14px;color:#c4cbd6}
+input,textarea,select{width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid #333a49;background:#0f1115;color:#fff;font-size:16px;font-family:inherit}
+button,.btn{display:inline-block;background:#4f8cff;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-family:inherit;text-decoration:none;text-align:center;cursor:pointer;margin:6px 0}
+button.secondary,.btn.secondary{background:#2a3040}
+button.danger{background:#7a2b33}
+button:disabled{opacity:.4}
+#btn-make{width:100%;margin-top:12px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.hint{color:#9aa4b2;font-size:13px;margin:4px 0}
+.status{margin:8px 0;font-size:14px;color:#8fe3a1}
+.log{background:#0b0d11;border-radius:10px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left;color:#b7c0cc}
+.bar{height:8px;background:#262b36;border-radius:6px;overflow:hidden;margin:8px 0}
+#barfill{height:100%;width:0;background:#4f8cff;transition:width .3s}
+#steps div{padding:3px 0;font-size:14px;color:#9aa4b2}#steps .on{color:#fff}#steps .done{color:#8fe3a1}#steps .fail{color:#ff8a8a}
+#player{width:100%;max-height:70vh;background:#000;border-radius:10px}
+#thumb{width:50%;border-radius:10px;margin:8px auto;display:block}
+.scene{border:1px solid #262b36;border-radius:10px;padding:8px;margin:8px 0}
+.scene img{width:90px;height:160px;object-fit:cover;border-radius:8px;float:right;margin-left:8px;background:#0b0d11}
+.scene textarea{min-height:90px}
+footer{text-align:center;color:#6b7482;font-size:12px;padding:12px}

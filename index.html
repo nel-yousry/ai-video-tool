@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>صانع الفيديوهات القصيرة</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>صانع الفيديوهات القصيرة</h1><p>سكريبت + صور + صوت + ترجمة + MP4 لشورتس وريلز</p></header>
+<main>
+
+<section id="s-keys" class="card">
+  <h2>1. المفاتيح</h2>
+  <p class="hint">ارفع ملف الإكسل (أعمدة: key | label | service). بيتقرأ على موبايلك بس ويتخزن في المتصفح عندك، ومفيش حاجة بتترفع لأي سيرفر غير شركة الـAPI نفسها وقت الاستخدام.</p>
+  <input type="file" id="xlsx" accept=".xlsx,.xls,.csv">
+  <div id="keysummary" class="status"></div>
+  <div class="row">
+    <button id="btn-test" class="secondary" disabled>اختبار المفاتيح (طلب صغير لكل مزود)</button>
+    <button id="btn-forget" class="danger" disabled>مسح المفاتيح من الموبايل</button>
+  </div>
+  <pre id="testlog" class="log" hidden></pre>
+</section>
+
+<section id="s-idea" class="card">
+  <h2>2. الفكرة</h2>
+  <label>موضوع الفيديو<textarea id="topic" rows="3" placeholder="مثال: 5 عادات صغيرة بتغير يومك"></textarea></label>
+  <div class="grid">
+    <label>اللغة<select id="lang"><option value="egy">عربي مصري</option><option value="msa">عربي فصحى</option><option value="en">English</option></select></label>
+    <label>عدد المشاهد<select id="nscenes"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></label>
+    <label>الأسلوب<select id="style"><option value="cinematic realistic">واقعي سينمائي</option><option value="flat vector illustration">رسم فلات</option><option value="3D cartoon">كرتون 3D</option><option value="anime">أنمي</option><option value="dark moody photo">صورة غامقة</option></select></label>
+    <label>الصوت<select id="voice"><option>Kore</option><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Aoede</option><option>Zephyr</option><option>Orus</option><option>Leda</option></select></label>
+  </div>
+  <label>نوع المحتوى (اختياري)<input id="tone" placeholder="تحفيزي، معلومات، قصة، ..."></label>
+  <label><input type="checkbox" id="useoai" style="width:auto"> لو الصور المجانية فشلت، استخدم OpenAI للصور (مدفوع من رصيدك، تجريبي)</label>
+  <button id="btn-make" disabled>ابدأ إنشاء الفيديو</button>
+</section>
+
+<section id="s-prog" class="card" hidden>
+  <h2>3. التقدم</h2>
+  <div id="steps"></div>
+  <div class="bar"><div id="barfill"></div></div>
+  <pre id="log" class="log"></pre>
+</section>
+
+<section id="s-script" class="card" hidden>
+  <h2>السكريبت</h2>
+  <div id="scenes"></div>
+  <div class="row"><button id="btn-regen" class="secondary">أعد تركيب الفيديو بعد تعديل النص</button></div>
+</section>
+
+<section id="s-out" class="card" hidden>
+  <h2>النتيجة</h2>
+  <video id="player" controls playsinline></video>
+  <div class="row"><a id="dl-video" class="btn" download>تحميل الفيديو</a><a id="dl-thumb" class="btn secondary" download="thumbnail.png">تحميل الصورة المصغرة</a></div>
+  <img id="thumb" alt="thumbnail">
+  <label>العنوان<input id="o-title" readonly></label><button class="copy secondary" data-for="o-title">نسخ</button>
+  <label>الوصف<textarea id="o-desc" rows="4" readonly></textarea></label><button class="copy secondary" data-for="o-desc">نسخ</button>
+  <label>الهاشتاجات<input id="o-tags" readonly></label><button class="copy secondary" data-for="o-tags">نسخ</button>
+  <p class="hint">النشر يدوي: ارفع الفيديو بنفسك على يوتيوب شورتس وفيسبوك ريلز.</p>
+</section>
+
+</main>
+<footer>الكود مفتوح ومفيهوش أي مفاتيح. المفاتيح عندك على الموبايل بس.</footer>
+<script src="vendor/xlsx.mini.min.js"></script>
+<script src="keys.js"></script>
+<script src="api.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
