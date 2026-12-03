@@ -13,29 +13,58 @@
 <script src="theme.js"></script>
 </head>
 <body>
-<div class="topbar"><div class="logo" aria-hidden="true">▶</div><div class="ttl">صانع الفيديوهات</div><button id="btn-theme" type="button" aria-label="وضع الليل"></button></div>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M9 7.2v9.6c0 .8.9 1.3 1.6.9l7.4-4.8c.6-.4.6-1.4 0-1.8l-7.4-4.8c-.7-.4-1.6.1-1.6.9z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.8 12.2 8.2-8.2M17.5 4.5 20 7M14.5 7.5 17 10"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 4l1.7 4.6L18.3 10l-4.6 1.4L12 16l-1.7-4.6L5.7 10l4.6-1.4z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 18.5 5-5 3 3 3.5-3.5 3.5 3.5"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="9" cy="9" r="1.6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10.5h18"/></symbol>
+<symbol id="i-sub" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h5M7 15.5h9M15.5 12H17"/></symbol>
+<symbol id="i-motion" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10.5h18M7.5 6 6 10.5M13 6l-1.5 4.5M18.5 6 17 10.5"/></symbol>
+<symbol id="i-aspect" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9.5 19h5"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v15a1 1 0 0 0 1 1h15"/><path d="M9 16v-4M13.5 16V8M18 16v-2.5"/></symbol>
+<symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 8v4.5l3 1.8"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 2.8v5.4c0 4.4-3 7.9-7 9.8-4-1.9-7-5.4-7-9.8V5.8z"/><path d="m9.3 12 2 2 3.6-4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-scene" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8.5 4v16M15.5 4v16M3 9.5h5.5M3 14.5h5.5M15.5 9.5H21M15.5 14.5H21"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.3 4.9 5.2.7-3.9 3.6 1 5.2-4.6-2.6-4.6 2.6 1-5.2L3.8 9.6 9 8.9z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 3.5V8h-4.5"/></symbol>
+<symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 10v4h3.5L13 18.5v-13L7.5 10z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M16.8 3.5 20.5 7.2 8.5 19.2l-5 1.3 1.3-5z"/><path d="m14.5 5.8 3.7 3.7"/></symbol>
+</defs>
+</svg>
+<div class="topbar"><span class="mark" aria-hidden="true"><svg><use href="#i-play"/></svg></span><div class="ttl">صانع الفيديوهات</div><button id="btn-theme" type="button" aria-label="وضع الليل"></button></div>
 <header class="hero">
+  <span class="mark big" aria-hidden="true"><svg><use href="#i-play"/></svg></span>
   <h1>صانع الفيديوهات القصيرة</h1>
   <p>سكريبت + صوت + صور أو كرتون + ترجمة، في فيديو MP4 جاهز</p>
-  <div class="privacy">🔒 مفاتيحك على موبايلك بس. مفيش سيرفر ولا حسابات.</div>
+  <div class="privacy"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> مفاتيحك على موبايلك بس. مفيش سيرفر ولا حسابات.</div>
 </header>
 
 <main>
 <div class="col col-a">
 <section id="s-keys" class="card">
-  <div class="card-h"><span class="num">1</span><h2>المفاتيح</h2></div>
+  <div class="card-h"><span class="tile"><svg class="ic"><use href="#i-key"/></svg></span><h2>المفاتيح</h2></div>
   <div id="keychips" class="chips"></div>
   <div id="lockbox" class="box" hidden>
     <label>المفاتيح مقفولة بكلمة سر<input id="unlockpass" type="password" autocomplete="off" placeholder="كلمة السر"></label>
-    <button id="btn-unlock">فتح</button><div id="lockmsg" class="err"></div>
+    <button id="btn-unlock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="bl">فتح</span></button><div id="lockmsg" class="err"></div>
   </div>
   <div id="keyactions">
     <div id="keystatus" class="status" role="status"></div>
     <label>كلمة سر لحماية المفاتيح (8 حروف أو أكتر)<input id="storepass" type="password" autocomplete="new-password" placeholder="اكتب كلمة سر، وبعدين اضغط حفظ وتشفير"></label>
     <div id="passhint" class="hint"></div>
-    <button id="btn-save" type="button" class="primary">🔐 حفظ وتشفير المفاتيح</button>
-    <label class="file"><span>ارفع ملف الإكسل (key | label | service)</span><input type="file" id="xlsx" accept=".xlsx,.xls,.csv"></label>
-    <details class="more"><summary>إضافة مفتاح يدوي (اختياري)</summary>
+    <button id="btn-save" type="button" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="bl">حفظ وتشفير المفاتيح</span></button>
+    <label class="file"><svg class="ic up" aria-hidden="true"><use href="#i-plus"/></svg><span>ارفع ملف الإكسل (key | label | service)</span><input type="file" id="xlsx" accept=".xlsx,.xls,.csv"></label>
+    <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="stx"><b>إضافة مفتاح يدوي (اختياري)</b><i>لو حابب تكتب مفتاح بنفسك بدل ملف الإكسل</i></span></summary>
       <div class="grid">
         <label>الخدمة<select id="addsvc"><option value="coverr">Coverr (فيديوهات حقيقية)</option><option value="pexels">Pexels (اختياري)</option><option value="horde">AI Horde (صور AI مجانية)</option><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="mistral">Mistral</option><option value="cerebras">Cerebras</option><option value="deepseek">DeepSeek</option></select></label>
         <label>المفتاح<input id="addkey" type="password" autocomplete="off" spellcheck="false"></label>
@@ -43,7 +72,7 @@
       <button id="btn-add" class="secondary">إضافة</button>
       <p class="hint">الصور بتيجي مجانا وتلقائي (من Openverse، من غير أي مفتاح). Pexels اختياري: لو ضفت مفتاح بيتجرب الأول. مش لازم.</p>
     </details>
-    <details class="more"><summary>🔐 أمان المفاتيح</summary>
+    <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="stx"><b>أمان المفاتيح</b><i>تغيير كلمة السر أو إلغاء الحفظ</i></span></summary>
       <label>تغيير/تفعيل كلمة السر (تشفير AES-GCM على الموبايل)<input id="newpass" type="password" autocomplete="new-password" placeholder="كلمة سر جديدة (8 حروف على الأقل)"></label>
       <div class="row"><button id="btn-setpass" class="secondary">حفظ مشفر</button><button id="btn-nopass" class="secondary">إلغاء الحفظ (ذاكرة بس)</button></div>
       <p class="hint">المفاتيح مش بتتخزن أبدا من غير تشفير. لو نسيت كلمة السر ارفع الملف تاني. بيتقفل لوحده لو سبت الصفحة 10 دقايق.</p>
@@ -57,18 +86,18 @@
 </section>
 <section id="s-draft" class="card" hidden><p id="draft-msg" class="hint"></p><div class="row"><button id="btn-draft-go" class="primary">كمّل المسودة</button><button id="btn-draft-del" class="secondary">امسحها</button></div></section>
 <section id="s-usage" class="card">
-  <details class="more" id="d-usage"><summary>📊 حالة المفاتيح والحصص</summary>
+  <details class="more" id="d-usage"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="stx"><b>حالة المفاتيح والحصص</b><i>عدّادات الاستخدام وحدود كل خدمة</i></span></summary>
     <div id="usage-list"></div>
     <p class="hint">"حقيقي من المزود" يعني الرقم جاي من ردود المزود نفسه (زي Groq وCerebras). "تقدير" يعني عدّاد الأداة بس أو إنها لقت رد 429. اضغط "اختبار المفاتيح" يحدّث الأرقام الحقيقية. Gemini مش بيبعت الرقم للمتصفح.</p>
     <button id="btn-usage-reset" type="button" class="secondary">تصفير العدّاد</button>
   </details>
-  <details class="more" id="d-hist"><summary>🗂️ سجل الفيديوهات اللي اتعملت</summary>
+  <details class="more" id="d-hist"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-hist"/></svg></span><span class="stx"><b>سجل الفيديوهات اللي اتعملت</b><i>كل اللي عملته بالأداة قبل كده</i></span></summary>
     <div id="hist-list"></div>
     <button id="btn-hist-clear" type="button" class="secondary">مسح السجل</button>
   </details>
 </section>
 <section id="s-sec" class="card">
-  <details class="more"><summary>🛡️ الأمان والخصوصية</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><span class="stx"><b>الأمان والخصوصية</b><i>إزاي بنحمي مفاتيحك وبياناتك</i></span></summary>
     <ul class="hint plain">
       <li>المفاتيح بتتخزن في المتصفح عندك بس (ولو فعلت القفل بتتشفر).</li>
       <li>الأداة بتكلم بس شركات الـAPI اللي مفتاحك بتاعها، ومحدش غيرهم.</li>
@@ -82,7 +111,7 @@
 </div>
 <div class="col col-b">
 <section id="s-idea" class="card">
-  <div class="card-h"><span class="num">2</span><h2>فيديو جديد</h2></div>
+  <div class="card-h"><span class="tile cy"><svg class="ic"><use href="#i-spark"/></svg></span><h2>فيديو جديد</h2></div>
   <label>موضوع الفيديو<textarea id="topic" rows="3" maxlength="500" placeholder="مثال: 5 عادات صغيرة بتغير يومك"></textarea></label>
   <div class="grid">
     <label>نمط الفيديو<select id="mode" data-pref><option value="photo" selected>صور وفيديوهات حقيقية</option><option value="toon">كرتون شرح (إكسبلينر) بشخصية ورسومات</option></select></label>
@@ -90,7 +119,7 @@
     <label>اللغة<select id="lang" data-pref><option value="egy">عربي مصري</option><option value="msa">عربي فصحى</option><option value="en">English</option></select></label>
   <label>نوع المحتوى (اختياري)<input id="tone" data-pref maxlength="80" placeholder="تحفيزي، معلومات، قصة، ..."></label>
   </div>
-  <details class="more"><summary>🖼️ الصور والمشاهد</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span><span class="stx"><b>الصور والمشاهد</b><i>أسلوب الصور وفيديوهات Coverr والافتتاحية</i></span></summary>
     <div class="grid">
     <label>أسلوب الصور<select id="style" data-pref><option value="cinematic realistic">واقعي سينمائي</option><option value="flat vector illustration">رسم فلات</option><option value="3D cartoon">كرتون 3D</option><option value="anime">أنمي</option><option value="dark moody photo">صورة غامقة</option></select></label>
     </div>
@@ -99,15 +128,15 @@
   <label class="check"><input type="checkbox" id="hook" data-pref checked> <span>افتتاحية قوية في أول 3 ثواني (جملة جاذبة وخط أكبر)</span></label>
   <p class="hint">المشهد = صورة واحدة + جملة واحدة، وطوله حوالي 5 ثواني. الطول اللي بتختاره بيحدد عدد المشاهد (من 3 لـ 10). من 25 لـ 35 ثانية (4 أو 6 مشاهد) كويس لشورتس وريلز.</p>
   </details>
-  <details class="more"><summary>🎙️ الصوت والموسيقى</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-speak"/></svg></span><span class="stx"><b>الصوت والموسيقى</b><i>صوت التعليق وموسيقى الخلفية</i></span></summary>
     <div class="grid">
     <label>الصوت<select id="voice" data-pref><option value="Kore">Kore، هادي وواثق</option><option value="Puck">Puck، حماسي</option><option value="Charon">Charon، معلومات</option><option value="Fenrir">Fenrir، متحمس</option><option value="Aoede">Aoede، خفيف</option><option value="Zephyr">Zephyr، مشرق</option><option value="Orus">Orus، حازم</option><option value="Leda">Leda، شبابي</option></select></label>
     <label>موسيقى خلفية (مولّدة، من غير حقوق)<select id="music" data-pref><option value="off" selected>من غير</option><option value="calm">هادية</option><option value="upbeat">حماسية</option><option value="dreamy">حالمة</option><option value="epic">ملحمية</option></select></label>
     </div>
-  <button id="btn-voice" type="button" class="secondary">🔊 سمّع الصوت المختار</button>
+  <button id="btn-voice" type="button" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-speak"/></svg><span class="bl">سمّع الصوت المختار</span></button>
     <label>مستوى الموسيقى<input id="musicvol" data-pref type="range" min="5" max="60" value="22"></label>
   </details>
-  <details class="more"><summary>🤖 علامة "ذكاء اصطناعي"</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg></span><span class="stx"><b>علامة "ذكاء اصطناعي"</b><i>مكان العلامة وحجمها على الفيديو</i></span></summary>
     <div class="grid">
     <label>علامة "ذكاء اصطناعي"<select id="lab-on"><option value="1" selected>مفعّلة</option><option value="0">متوقفة</option></select></label>
     <label>حجم العلامة<select id="lab-size"><option value="small" selected>صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></label>
@@ -115,20 +144,20 @@
     </div>
   <p class="hint" id="lab-note" hidden>تنبيه: يوتيوب وفيسبوك وتيك توك بتطلب توضيح إن المحتوى مُولَّد بالذكاء الاصطناعي لو الفيديو واقعي. لو وقفت العلامة فعّل خيار الإفصاح بنفسك وقت الرفع.</p>
   </details>
-  <details class="more"><summary>📅 دفعة: أسبوع كامل (7 فيديوهات)</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="stx"><b>دفعة: أسبوع كامل (7 فيديوهات)</b><i>اكتب المواضيع واعملهم ورا بعض</i></span></summary>
     <label>المواضيع (موضوع في كل سطر، لحد 7)<textarea id="batch-topics" rows="7" maxlength="1500" placeholder="موضوع في كل سطر"></textarea></label>
     <div class="row"><button id="btn-ideas" type="button" class="secondary">اقترحلي 7 مواضيع (من الفكرة فوق)</button><button id="btn-batch" type="button" class="primary" disabled>اعمل الدفعة</button></div>
     <p class="hint">كل فيديو بياخد دقيقتين تقريبا. سيب الشاشة مفتوحة. بتظهر النتايج تحت واحد واحد.</p>
     <button id="btn-batch-stop" type="button" class="secondary" hidden>وقف الدفعة</button>
   </details>
   <div class="dock">
-  <button id="btn-make" class="primary" disabled>ابدأ إنشاء الفيديو</button>
+  <button id="btn-make" class="primary" disabled><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg><span class="bl">ابدأ إنشاء الفيديو</span></button>
   </div>
 </section>
 <section class="card" id="s-adv">
-  <div class="card-h"><span class="num">⚙️</span><h2>إعدادات متقدمة</h2></div>
+  <div class="card-h"><span class="tile dim"><svg class="ic"><use href="#i-gear"/></svg></span><h2>إعدادات متقدمة</h2></div>
   <p class="hint">كل اختياراتك بتتحفظ على موبايلك (من غير مفاتيح). علامة "؟" جنب أي إعداد بتشرحه.</p>
-  <details class="more"><summary>💬 الترجمة (السطور اللي على الفيديو)</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-sub"/></svg></span><span class="stx"><b>الترجمة (السطور اللي على الفيديو)</b><i>حجم الخط ولونه ومكانه</i></span></summary>
     <div class="grid">
       <label>الترجمة<select id="sub-on" data-pref><option value="1" selected>ظاهرة</option><option value="0">مخفية</option></select></label>
       <label>حجم الخط<select id="sub-size" data-pref><option value="42">صغير</option><option value="54" selected>متوسط</option><option value="68">كبير</option><option value="82">كبير جدا</option></select></label>
@@ -137,7 +166,7 @@
       <label>شكل الخلفية<select id="sub-bg" data-pref><option value="outline" selected>حدود غامقة</option><option value="box">مربع شفاف</option></select></label>
     </div>
   </details>
-  <details class="more"><summary>🎙️ الصوت والإيقاع</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span><span class="stx"><b>الصوت والإيقاع</b><i>النبرة والسرعة والوقفات بين المشاهد</i></span></summary>
     <div class="grid">
       <label>نبرة الصوت<select id="v-tone" data-pref><option value="" selected>طبيعي</option><option value="calm and soothing">هادي</option><option value="energetic and excited">حماسي</option><option value="serious and authoritative">جدي</option><option value="warm and cheerful">مبسوط</option><option value="storytelling, dramatic">حكاية</option></select></label>
       <label>سرعة الصوت<select id="v-rate" data-pref><option value="0.9">أبطأ</option><option value="1" selected>عادي</option><option value="1.1">أسرع</option><option value="1.2">أسرع كتير</option></select></label>
@@ -145,19 +174,19 @@
       <label>أقل مدة للمشهد<select id="mindur" data-pref><option value="0" selected>حسب الكلام</option><option value="3">3 ثواني</option><option value="4">4 ثواني</option><option value="5">5 ثواني</option></select></label>
     </div>
   </details>
-  <details class="more"><summary>🎞️ الحركة والانتقالات</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-motion"/></svg></span><span class="stx"><b>الحركة والانتقالات</b><i>حركة الصور والانتقال بين المشاهد</i></span></summary>
     <div class="grid">
       <label>حركة الصورة<select id="motion" data-pref><option value="0">من غير</option><option value="0.5">خفيفة</option><option value="1" selected>عادية</option><option value="1.6">قوية</option></select></label>
       <label>الانتقال بين المشاهد<select id="xf" data-pref><option value="0">قطع مباشر</option><option value="0.25">سريع</option><option value="0.4" selected>عادي</option><option value="0.8">بطيء</option></select></label>
     </div>
   </details>
-  <details class="more"><summary>📐 الشكل والصور</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-aspect"/></svg></span><span class="stx"><b>الشكل والصور</b><i>أبعاد الفيديو ومصدر الصور</i></span></summary>
     <div class="grid">
       <label>أبعاد الفيديو<select id="aspect" data-pref><option value="9:16" selected>طولي 9:16 (شورتس وريلز)</option><option value="1:1">مربع 1:1</option><option value="16:9">عرضي 16:9 (يوتيوب)</option></select></label>
       <label>مصدر الصور<select id="imgsrc" data-pref><option value="auto" selected>تلقائي</option><option value="stock">ستوك بس (حقيقية)</option><option value="ai">ذكاء اصطناعي الأول</option></select></label>
     </div>
   </details>
-  <details class="more"><summary>🏷️ نصوص إضافية</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg></span><span class="stx"><b>نصوص إضافية</b><i>مقدمة وخاتمة وعلامة مائية باسم قناتك</i></span></summary>
     <div class="grid">
       <label>نص المقدمة (أول ثانيتين)<input id="intro" data-pref maxlength="60" placeholder="مثال: ٣ عادات لازم تعرفها"></label>
       <label>نص الخاتمة (آخر ثانيتين)<input id="outro" data-pref maxlength="60" placeholder="مثال: تابعني للمزيد"></label>
@@ -165,7 +194,7 @@
       <label>مكان العلامة المائية<select id="wmpos" data-pref><option value="bl" selected>تحت شمال</option><option value="br">تحت يمين</option><option value="tl">فوق شمال</option><option value="tr">فوق يمين</option></select></label>
     </div>
   </details>
-  <details class="more"><summary>📝 العنوان والوصف والهاشتاجات</summary>
+  <details class="more"><summary><span class="stile"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="stx"><b>العنوان والوصف والهاشتاجات</b><i>شكل العنوان وطول الوصف وعدد الهاشتاجات</i></span></summary>
     <div class="grid">
       <label>شكل العنوان<select id="titlestyle" data-pref><option value="catchy and short" selected>جذاب وقصير</option><option value="a curiosity-driven question">سؤال يشد</option><option value="serious and informative">جدي ومعلوماتي</option><option value="bold with a number">فيه رقم</option></select></label>
       <label>إيموجي في العنوان<select id="emoji" data-pref><option value="0" selected>من غير</option><option value="1">واحد</option></select></label>
@@ -174,24 +203,24 @@
       <label>عدد الهاشتاجات<select id="tags" data-pref><option value="3">3</option><option value="5">5</option><option value="7" selected>7</option><option value="10">10</option><option value="15">15</option></select></label>
     </div>
   </details>
-  <button id="btn-reset" type="button" class="secondary">↺ رجّع كل الإعدادات للأصل</button>
+  <button id="btn-reset" type="button" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span class="bl">رجّع كل الإعدادات للأصل</span></button>
 </section>
 </div>
 <div class="col col-c">
 <section id="s-prog" class="card" hidden>
-  <div class="card-h"><span class="num">3</span><h2>التقدم</h2></div>
+  <div class="card-h"><span class="tile"><svg class="ic"><use href="#i-bolt"/></svg></span><h2>التقدم</h2></div>
   <div id="steps"></div>
   <div class="bar"><div id="barfill"></div></div>
   <pre id="log" class="log"></pre>
 </section>
 <section id="s-script" class="card" hidden>
-  <div class="card-h"><span class="num">4</span><h2>المشاهد</h2></div>
+  <div class="card-h"><span class="tile"><svg class="ic"><use href="#i-scene"/></svg></span><h2>المشاهد</h2></div>
   <p class="hint">عدّل النص أو غيّر الصورة (إعادة توليد أو رفع صورة من موبايلك)، وبعدين أعد التركيب.</p>
   <div id="scenes"></div>
   <button id="btn-regen" class="primary">أعد تركيب الفيديو</button>
 </section>
 <section id="s-out" class="card" hidden>
-  <div class="card-h"><span class="num">5</span><h2>النتيجة</h2></div>
+  <div class="card-h"><span class="tile ok"><svg class="ic"><use href="#i-check"/></svg></span><h2>النتيجة</h2></div>
   <video id="player" controls playsinline></video>
   <div class="row"><a id="dl-video" class="btn primary" download>تحميل الفيديو</a><a id="dl-thumb" class="btn secondary" download="thumbnail.png">الصورة المصغرة</a><a id="dl-srt" class="btn secondary" download="subtitles.srt">ملف الترجمة</a></div>
   <img id="thumb" alt="thumbnail">
@@ -201,7 +230,7 @@
   <p class="hint">النشر يدوي: ارفع الفيديو بنفسك على يوتيوب شورتس وفيسبوك ريلز.</p>
 </section>
 <section id="s-batch" class="card" hidden>
-  <div class="card-h"><span class="num">★</span><h2>نتايج الدفعة</h2></div>
+  <div class="card-h"><span class="tile"><svg class="ic"><use href="#i-star"/></svg></span><h2>نتايج الدفعة</h2></div>
   <div id="batch-out"></div>
 </section>
 </div>
