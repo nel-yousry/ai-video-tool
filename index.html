@@ -16,11 +16,12 @@
 <div class="topbar"><div class="logo" aria-hidden="true">▶</div><div class="ttl">صانع الفيديوهات</div><button id="btn-theme" type="button" aria-label="وضع الليل"></button></div>
 <header class="hero">
   <h1>صانع الفيديوهات القصيرة</h1>
-  <p>سكريبت + صور + صوت + ترجمة + MP4 لشورتس وريلز</p>
+  <p>سكريبت + صوت + صور أو كرتون + ترجمة، في فيديو MP4 جاهز</p>
   <div class="privacy">🔒 مفاتيحك على موبايلك بس. مفيش سيرفر ولا حسابات.</div>
 </header>
 
 <main>
+<div class="col col-a">
 <section id="s-keys" class="card">
   <div class="card-h"><span class="num">1</span><h2>المفاتيح</h2></div>
   <div id="keychips" class="chips"></div>
@@ -54,43 +55,76 @@
   </div>
   <pre id="testlog" class="log" hidden></pre>
 </section>
-
 <section id="s-draft" class="card" hidden><p id="draft-msg" class="hint"></p><div class="row"><button id="btn-draft-go" class="primary">كمّل المسودة</button><button id="btn-draft-del" class="secondary">امسحها</button></div></section>
-
+<section id="s-usage" class="card">
+  <details class="more" id="d-usage"><summary>📊 حالة المفاتيح والحصص</summary>
+    <div id="usage-list"></div>
+    <p class="hint">"حقيقي من المزود" يعني الرقم جاي من ردود المزود نفسه (زي Groq وCerebras). "تقدير" يعني عدّاد الأداة بس أو إنها لقت رد 429. اضغط "اختبار المفاتيح" يحدّث الأرقام الحقيقية. Gemini مش بيبعت الرقم للمتصفح.</p>
+    <button id="btn-usage-reset" type="button" class="secondary">تصفير العدّاد</button>
+  </details>
+  <details class="more" id="d-hist"><summary>🗂️ سجل الفيديوهات اللي اتعملت</summary>
+    <div id="hist-list"></div>
+    <button id="btn-hist-clear" type="button" class="secondary">مسح السجل</button>
+  </details>
+</section>
+<section id="s-sec" class="card">
+  <details class="more"><summary>🛡️ الأمان والخصوصية</summary>
+    <ul class="hint plain">
+      <li>المفاتيح بتتخزن في المتصفح عندك بس (ولو فعلت القفل بتتشفر).</li>
+      <li>الأداة بتكلم بس شركات الـAPI اللي مفتاحك بتاعها، ومحدش غيرهم.</li>
+      <li>مفيش تتبع ولا إعلانات ولا سيرفر وسيط.</li>
+      <li>الصور المجانية (Openverse وPollinations وAI Horde) بتبعتلهم كلمات بحث أو وصف المشهد، من غير مفاتيح.</li>
+      <li>لو الموبايل اتشارك أو ضاع، اضغط "مسح كل البيانات".</li>
+    </ul>
+    <button id="btn-wipe" class="danger">مسح كل البيانات من الموبايل</button>
+  </details>
+</section>
+</div>
+<div class="col col-b">
 <section id="s-idea" class="card">
-  <div class="card-h"><span class="num">2</span><h2>الفكرة</h2></div>
+  <div class="card-h"><span class="num">2</span><h2>فيديو جديد</h2></div>
   <label>موضوع الفيديو<textarea id="topic" rows="3" maxlength="500" placeholder="مثال: 5 عادات صغيرة بتغير يومك"></textarea></label>
   <div class="grid">
-    <label>اللغة<select id="lang" data-pref><option value="egy">عربي مصري</option><option value="msa">عربي فصحى</option><option value="en">English</option></select></label>
+    <label>نمط الفيديو<select id="mode" data-pref><option value="photo" selected>صور وفيديوهات حقيقية</option><option value="toon">كرتون شرح (إكسبلينر) بشخصية ورسومات</option></select></label>
     <label>طول الفيديو<select id="nscenes" data-pref><option value="3">حوالي 18 ثانية</option><option value="4">حوالي 25 ثانية</option><option value="6" selected>حوالي 35 ثانية</option><option value="8">حوالي 50 ثانية</option><option value="10">حوالي 60 ثانية</option></select></label>
+    <label>اللغة<select id="lang" data-pref><option value="egy">عربي مصري</option><option value="msa">عربي فصحى</option><option value="en">English</option></select></label>
+  <label>نوع المحتوى (اختياري)<input id="tone" data-pref maxlength="80" placeholder="تحفيزي، معلومات، قصة، ..."></label>
+  </div>
+  <details class="more"><summary>🖼️ الصور والمشاهد</summary>
+    <div class="grid">
     <label>أسلوب الصور<select id="style" data-pref><option value="cinematic realistic">واقعي سينمائي</option><option value="flat vector illustration">رسم فلات</option><option value="3D cartoon">كرتون 3D</option><option value="anime">أنمي</option><option value="dark moody photo">صورة غامقة</option></select></label>
-    <label>الصوت<select id="voice" data-pref><option value="Kore">Kore، هادي وواثق</option><option value="Puck">Puck، حماسي</option><option value="Charon">Charon، معلومات</option><option value="Fenrir">Fenrir، متحمس</option><option value="Aoede">Aoede، خفيف</option><option value="Zephyr">Zephyr، مشرق</option><option value="Orus">Orus، حازم</option><option value="Leda">Leda، شبابي</option></select></label>
-  </div>
+    </div>
   <label class="check"><input type="checkbox" id="useclip" data-pref checked> <span>استخدم فيديوهات Coverr الحقيقية للمشاهد لو في مفتاح Coverr (وإلا صور بحركة). بيتضاف سطر "Video: Coverr" في الوصف.</span></label>
-  <p class="hint">المشهد = صورة واحدة + جملة واحدة، وطوله حوالي 5 ثواني. الطول اللي بتختاره بيحدد عدد المشاهد (من 3 لـ 10). من 25 لـ 35 ثانية (4 أو 6 مشاهد) كويس لشورتس وريلز.</p>
-  <button id="btn-voice" type="button" class="secondary">🔊 سمّع الصوت المختار</button>
+  <label class="check"><input type="checkbox" id="useoai" data-pref> <span>لو الصور المجانية فشلت استخدم OpenAI (مدفوع من رصيدك)</span></label>
   <label class="check"><input type="checkbox" id="hook" data-pref checked> <span>افتتاحية قوية في أول 3 ثواني (جملة جاذبة وخط أكبر)</span></label>
-  <div class="grid">
+  <p class="hint">المشهد = صورة واحدة + جملة واحدة، وطوله حوالي 5 ثواني. الطول اللي بتختاره بيحدد عدد المشاهد (من 3 لـ 10). من 25 لـ 35 ثانية (4 أو 6 مشاهد) كويس لشورتس وريلز.</p>
+  </details>
+  <details class="more"><summary>🎙️ الصوت والموسيقى</summary>
+    <div class="grid">
+    <label>الصوت<select id="voice" data-pref><option value="Kore">Kore، هادي وواثق</option><option value="Puck">Puck، حماسي</option><option value="Charon">Charon، معلومات</option><option value="Fenrir">Fenrir، متحمس</option><option value="Aoede">Aoede، خفيف</option><option value="Zephyr">Zephyr، مشرق</option><option value="Orus">Orus، حازم</option><option value="Leda">Leda، شبابي</option></select></label>
     <label>موسيقى خلفية (مولّدة، من غير حقوق)<select id="music" data-pref><option value="off" selected>من غير</option><option value="calm">هادية</option><option value="upbeat">حماسية</option><option value="dreamy">حالمة</option><option value="epic">ملحمية</option></select></label>
+    </div>
+  <button id="btn-voice" type="button" class="secondary">🔊 سمّع الصوت المختار</button>
     <label>مستوى الموسيقى<input id="musicvol" data-pref type="range" min="5" max="60" value="22"></label>
-  </div>
+  </details>
+  <details class="more"><summary>🤖 علامة "ذكاء اصطناعي"</summary>
+    <div class="grid">
+    <label>علامة "ذكاء اصطناعي"<select id="lab-on"><option value="1" selected>مفعّلة</option><option value="0">متوقفة</option></select></label>
+    <label>حجم العلامة<select id="lab-size"><option value="small" selected>صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></label>
+    <label>مكان العلامة<select id="lab-pos"><option value="tr" selected>فوق يمين</option><option value="tl">فوق شمال</option><option value="br">تحت يمين</option><option value="bl">تحت شمال</option></select></label>
+    </div>
+  <p class="hint" id="lab-note" hidden>تنبيه: يوتيوب وفيسبوك وتيك توك بتطلب توضيح إن المحتوى مُولَّد بالذكاء الاصطناعي لو الفيديو واقعي. لو وقفت العلامة فعّل خيار الإفصاح بنفسك وقت الرفع.</p>
+  </details>
   <details class="more"><summary>📅 دفعة: أسبوع كامل (7 فيديوهات)</summary>
     <label>المواضيع (موضوع في كل سطر، لحد 7)<textarea id="batch-topics" rows="7" maxlength="1500" placeholder="موضوع في كل سطر"></textarea></label>
     <div class="row"><button id="btn-ideas" type="button" class="secondary">اقترحلي 7 مواضيع (من الفكرة فوق)</button><button id="btn-batch" type="button" class="primary" disabled>اعمل الدفعة</button></div>
     <p class="hint">كل فيديو بياخد دقيقتين تقريبا. سيب الشاشة مفتوحة. بتظهر النتايج تحت واحد واحد.</p>
     <button id="btn-batch-stop" type="button" class="secondary" hidden>وقف الدفعة</button>
   </details>
-  <label>نوع المحتوى (اختياري)<input id="tone" data-pref maxlength="80" placeholder="تحفيزي، معلومات، قصة، ..."></label>
-  <div class="grid">
-    <label>علامة "ذكاء اصطناعي"<select id="lab-on"><option value="1" selected>مفعّلة</option><option value="0">متوقفة</option></select></label>
-    <label>حجم العلامة<select id="lab-size"><option value="small" selected>صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></label>
-    <label>مكان العلامة<select id="lab-pos"><option value="tr" selected>فوق يمين</option><option value="tl">فوق شمال</option><option value="br">تحت يمين</option><option value="bl">تحت شمال</option></select></label>
-  </div>
-  <p class="hint" id="lab-note" hidden>تنبيه: يوتيوب وفيسبوك وتيك توك بتطلب توضيح إن المحتوى مُولَّد بالذكاء الاصطناعي لو الفيديو واقعي. لو وقفت العلامة فعّل خيار الإفصاح بنفسك وقت الرفع.</p>
-  <label class="check"><input type="checkbox" id="useoai" data-pref> <span>لو الصور المجانية فشلت استخدم OpenAI (مدفوع من رصيدك)</span></label>
+  <div class="dock">
   <button id="btn-make" class="primary" disabled>ابدأ إنشاء الفيديو</button>
+  </div>
 </section>
-
 <section class="card" id="s-adv">
   <div class="card-h"><span class="num">⚙️</span><h2>إعدادات متقدمة</h2></div>
   <p class="hint">كل اختياراتك بتتحفظ على موبايلك (من غير مفاتيح). علامة "؟" جنب أي إعداد بتشرحه.</p>
@@ -119,7 +153,6 @@
   </details>
   <details class="more"><summary>📐 الشكل والصور</summary>
     <div class="grid">
-      <label>نمط الفيديو<select id="mode" data-pref><option value="photo" selected>صور وفيديوهات حقيقية</option><option value="toon">كرتون شرح (إكسبلينر) بشخصية ورسومات</option></select></label>
       <label>أبعاد الفيديو<select id="aspect" data-pref><option value="9:16" selected>طولي 9:16 (شورتس وريلز)</option><option value="1:1">مربع 1:1</option><option value="16:9">عرضي 16:9 (يوتيوب)</option></select></label>
       <label>مصدر الصور<select id="imgsrc" data-pref><option value="auto" selected>تلقائي</option><option value="stock">ستوك بس (حقيقية)</option><option value="ai">ذكاء اصطناعي الأول</option></select></label>
     </div>
@@ -143,21 +176,20 @@
   </details>
   <button id="btn-reset" type="button" class="secondary">↺ رجّع كل الإعدادات للأصل</button>
 </section>
-
+</div>
+<div class="col col-c">
 <section id="s-prog" class="card" hidden>
   <div class="card-h"><span class="num">3</span><h2>التقدم</h2></div>
   <div id="steps"></div>
   <div class="bar"><div id="barfill"></div></div>
   <pre id="log" class="log"></pre>
 </section>
-
 <section id="s-script" class="card" hidden>
   <div class="card-h"><span class="num">4</span><h2>المشاهد</h2></div>
   <p class="hint">عدّل النص أو غيّر الصورة (إعادة توليد أو رفع صورة من موبايلك)، وبعدين أعد التركيب.</p>
   <div id="scenes"></div>
   <button id="btn-regen" class="primary">أعد تركيب الفيديو</button>
 </section>
-
 <section id="s-out" class="card" hidden>
   <div class="card-h"><span class="num">5</span><h2>النتيجة</h2></div>
   <video id="player" controls playsinline></video>
@@ -168,36 +200,11 @@
   <label>الهاشتاجات<input id="o-tags"></label><button class="copy secondary" data-for="o-tags">نسخ</button>
   <p class="hint">النشر يدوي: ارفع الفيديو بنفسك على يوتيوب شورتس وفيسبوك ريلز.</p>
 </section>
-
 <section id="s-batch" class="card" hidden>
   <div class="card-h"><span class="num">★</span><h2>نتايج الدفعة</h2></div>
   <div id="batch-out"></div>
 </section>
-
-<section class="card">
-  <details class="more" id="d-usage"><summary>📊 حالة المفاتيح والحصص</summary>
-    <div id="usage-list"></div>
-    <p class="hint">"حقيقي من المزود" يعني الرقم جاي من ردود المزود نفسه (زي Groq وCerebras). "تقدير" يعني عدّاد الأداة بس أو إنها لقت رد 429. اضغط "اختبار المفاتيح" يحدّث الأرقام الحقيقية. Gemini مش بيبعت الرقم للمتصفح.</p>
-    <button id="btn-usage-reset" type="button" class="secondary">تصفير العدّاد</button>
-  </details>
-  <details class="more" id="d-hist"><summary>🗂️ سجل الفيديوهات اللي اتعملت</summary>
-    <div id="hist-list"></div>
-    <button id="btn-hist-clear" type="button" class="secondary">مسح السجل</button>
-  </details>
-</section>
-
-<section class="card">
-  <details class="more"><summary>🛡️ الأمان والخصوصية</summary>
-    <ul class="hint plain">
-      <li>المفاتيح بتتخزن في المتصفح عندك بس (ولو فعلت القفل بتتشفر).</li>
-      <li>الأداة بتكلم بس شركات الـAPI اللي مفتاحك بتاعها، ومحدش غيرهم.</li>
-      <li>مفيش تتبع ولا إعلانات ولا سيرفر وسيط.</li>
-      <li>الصور المجانية (Openverse وPollinations وAI Horde) بتبعتلهم كلمات بحث أو وصف المشهد، من غير مفاتيح.</li>
-      <li>لو الموبايل اتشارك أو ضاع، اضغط "مسح كل البيانات".</li>
-    </ul>
-    <button id="btn-wipe" class="danger">مسح كل البيانات من الموبايل</button>
-  </details>
-</section>
+</div>
 </main>
 <footer>الكود مفتوح ومفيهوش أي مفاتيح.</footer>
 <script src="vendor/xlsx.mini.min.js"></script>
@@ -207,5 +214,6 @@
 <script src="api.js"></script>
 <script src="render.js"></script>
 <script src="app.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
