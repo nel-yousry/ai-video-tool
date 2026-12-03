@@ -140,7 +140,7 @@ const Render = (() => {
         let i = 0; while (i < scenes.length - 1 && now >= starts[i + 1]) i++;
         const s = scenes[i], p = Math.min(1, Math.max(0, (now - starts[i]) / s.dur));
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-        if (s.toon && !s.vid) { Toon.frame(g, W, H, { d: s.toon, t: now - starts[i], gp: now / total, rtl, brand: CFG.wm, sub: chunks(s.text)[Math.min(chunks(s.text).length - 1, Math.floor(p * chunks(s.text).length))], subOn: CFG.subOn }); } else {
+        if (s.toon && !s.vid) { Toon.frame(g, W, H, { d: s.toon, tr: ['slide', 'flash', 'zoom', 'slide'][i % 4], t: now - starts[i], gp: now / total, rtl, brand: CFG.wm, sub: chunks(s.text)[Math.min(chunks(s.text).length - 1, Math.floor(p * chunks(s.text).length))], subOn: CFG.subOn }); } else {
         const XF = CFG.xf, left = starts[i] + s.dur - now, nx = scenes[i + 1];
         const vid = x => { if (!x.vid) return false; if (x.vid.paused) { try { x.vid.currentTime = 0; x.vid.play().catch(() => { }); } catch { } } return x.vid.readyState >= 2; };
         const layer = (x, k, pp) => { if (vid(x)) drawCover(g, x.vid, 1.0, 0, 0); else drawMove(g, x.img, k, pp); };

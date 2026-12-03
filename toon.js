@@ -4,8 +4,8 @@
 const Toon = (() => {
   const FONT = '"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
   const PAL = { cyan: '#38bdf8', yellow: '#ffd84a', orange: '#ff9a3c', red: '#ff5a6a', green: '#34d399', purple: '#8b7cf6' };
-  const TPL_COLOR = { clock: 'orange', counter: 'red', checklist: 'green', shield: 'green', warning: 'red', stamp: 'yellow' };
-  const TEMPLATES = Object.keys(TPL_COLOR), POSES = ['neutral', 'worried', 'happy', 'think'];
+  const TPL_COLOR = { clock: 'orange', counter: 'red', checklist: 'green', shield: 'green', warning: 'red', stamp: 'yellow', terminal: 'green', key: 'yellow', servers: 'red', compare: 'cyan', flow: 'cyan', cta: 'purple' };
+  const TEMPLATES = Object.keys(TPL_COLOR), POSES = ['neutral', 'worried', 'happy', 'think', 'typing', 'shocked', 'excited'];
   const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   const back = x => { x = Math.min(1, Math.max(0, x)); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
   const norm = s => String(s).replace(/[^\p{L}\p{N}]/gu, '');
@@ -21,12 +21,13 @@ const Toon = (() => {
   // Draw one line word by word (so each word keeps its Arabic letter joining) with key words colored.
   function richLine(g, words, hlSet, cx, y, rtl, base, hc, stroke) {
     const sp = g.measureText(' ').width || 10, ws = measureWords(g, words), total = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
-    const order = words.map((w, i) => i); if (rtl) order.reverse();
+    const lat = w => !/[\u0590-\u08ff]/.test(w); let order = words.map((w, i) => i);
+    if (rtl) { const runs = []; order.forEach(i => { const L = runs[runs.length - 1]; if (L && lat(words[i]) && lat(words[L[0]])) L.push(i); else runs.push([i]); }); order = runs.reverse().flat(); }
     g.textAlign = 'left'; g.direction = rtl ? 'rtl' : 'ltr';
     let x = cx - total / 2;
     for (const i of order) {
       if (stroke) { g.lineJoin = 'round'; g.lineWidth = stroke; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(words[i], x, y); }
-      g.fillStyle = hlSet && hlSet.has(norm(words[i])) && norm(words[i]) ? hc : base; g.fillText(words[i], x, y); x += ws[i] + sp;
+      g.fillStyle = hlSet && hlSet.has(norm(words[i])) && norm(words[i]) ? hc : base; g.fillText(rtl ? iso(words[i]) : words[i], x, y); x += ws[i] + sp;
     }
   }
   function richBlock(g, text, hl, cx, y, maxW, lh, rtl, base, hc, stroke) {
@@ -90,7 +91,52 @@ const Toon = (() => {
     const txt = d.items[0] || 'DONE'; g.font = '900 78px ' + FONT; g.direction = rtl && /[\u0600-\u06ff]/.test(txt) ? 'rtl' : 'ltr'; const w = g.measureText(txt).width + 70;
     g.fillStyle = 'rgba(255,90,106,.12)'; rr(g, -w / 2, -70, w, 140, 14); g.fill(); g.lineWidth = 9; g.strokeStyle = hc; g.stroke(); g.fillStyle = hc; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 4); g.restore();
   }
-  const T = { clock: tClock, counter: tCounter, checklist: tChecklist, shield: tShield, warning: tWarning, stamp: tStamp };
+  function tTerminal(g, cx, cy, t, d, hc) {
+    const a = ease(t / 0.35), lines = (d.items.length ? d.items : ['ready']).slice(0, 4), x0 = cx - 310, w = 620, h = 90 + lines.length * 58;
+    g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 20); g.fillStyle = '#070c1c'; rr(g, x0, cy - h / 2, w, h, 20); g.fill(); g.strokeStyle = '#2b3a78'; g.lineWidth = 2; g.stroke();
+    ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x0 + 30 + i * 28, cy - h / 2 + 28, 8, 0, 7); g.fill(); });
+    g.font = '700 30px "Courier New",monospace'; g.textAlign = 'left'; g.direction = 'ltr'; g.textBaseline = 'middle'; let tc = Math.max(0, t - 0.5) * 22, y = cy - h / 2 + 80;
+    lines.forEach((l, i) => { const n = Math.max(0, Math.min(l.length, Math.floor(tc))); tc -= l.length + 4; g.fillStyle = hc; g.fillText('$', x0 + 28, y + i * 58); g.fillStyle = '#e6f0ff'; g.fillText(l.slice(0, n), x0 + 62, y + i * 58); if (n < l.length && n > 0 || (i === lines.length - 1 && n >= l.length && Math.floor(t * 2) % 2 === 0)) { const cw = g.measureText(l.slice(0, n)).width; g.fillStyle = hc; g.fillRect(x0 + 64 + cw, y + i * 58 - 16, 14, 30); } });
+    g.restore();
+  }
+  function tKey(g, cx, cy, t, d, hc) {
+    const a = back(t / 0.6), open = ease((t - 1) / 0.5); g.save(); g.translate(cx, cy); g.scale(a, a);
+    g.fillStyle = '#0f1630'; rr(g, -110, -10, 220, 170, 24); g.fill(); g.lineWidth = 8; g.strokeStyle = hc; g.stroke();
+    g.beginPath(); g.lineWidth = 22; g.lineCap = 'round'; g.strokeStyle = '#9aa6c8'; g.moveTo(-60, -10); g.lineTo(-60, -50 - open * 28); g.arc(0, -50 - open * 28, 60, Math.PI, 0); g.lineTo(60, open ? -10 - open * 12 : -10); g.stroke();
+    g.fillStyle = hc; g.beginPath(); g.arc(0, 62, 20, 0, 7); g.fill(); g.fillRect(-7, 62, 14, 50);
+    g.save(); g.translate(150 - open * 40, 60 + Math.sin(t * 3) * 4); g.rotate(-0.4); g.strokeStyle = hc; g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 22, 0, 7); g.stroke(); g.fillStyle = hc; g.fillRect(20, -6, 90, 12); g.fillRect(80, 4, 10, 24); g.fillRect(98, 4, 10, 18); g.restore(); g.restore();
+  }
+  function tServers(g, cx, cy, t, d, hc) {
+    const cols = 4, rows = 3, cw = 130, ch = 70, gx = 16, gy = 16, x0 = cx - (cols * cw + (cols - 1) * gx) / 2, y0 = cy - (rows * ch + (rows - 1) * gy) / 2 - 20, a = ease(t / 0.4);
+    g.save(); g.globalAlpha = a;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c, on = t > 0.5 + i * 0.12, x = x0 + c * (cw + gx), y = y0 + r * (ch + gy);
+      g.fillStyle = on ? '#2a0d18' : '#10183a'; rr(g, x, y, cw, ch, 12); g.fill(); g.strokeStyle = on ? hc : '#2b3a78'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = on ? (Math.floor(t * 4 + i) % 2 ? hc : '#ffb3bb') : '#3a4570'; g.beginPath(); g.arc(x + 20, y + ch / 2, 7, 0, 7); g.fill(); g.fillStyle = on ? '#552033' : '#1b2442'; g.fillRect(x + 40, y + 22, cw - 56, 8); g.fillRect(x + 40, y + 40, cw - 56, 8); }
+    const cnt = d.num ? Math.round(d.num * ease((t - 0.5) / 1.5)) : 0; if (d.num) { g.font = '800 34px ' + FONT; g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = hc; g.fillText((d.unit ? d.unit + ' ' : '') + cnt, cx, y0 + rows * (ch + gy) + 36); }
+    g.restore();
+  }
+  function tCompare(g, cx, cy, t, d, hc, rtl) {
+    const it = d.items.length >= 2 ? d.items : [d.items[0] || 'قبل', 'بعد'], cols = [[PAL.red, '✗'], [PAL.green, '✓']];
+    for (let k = 0; k < 2; k++) { const a = ease((t - 0.2 - k * 0.5) / 0.4); if (a <= 0) continue; const right = rtl ? k === 0 : k === 1, x = cx + (right ? 12 : -312), y = cy - 130 + (1 - a) * 24, col = cols[k][0];
+      g.save(); g.globalAlpha = a; g.fillStyle = '#10183a'; rr(g, x, y, 300, 260, 24); g.fill(); g.lineWidth = 4; g.strokeStyle = col; g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(x + 150, y + 70, 36, 0, 7); g.fill(); g.strokeStyle = '#06101f'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); if (k === 0) { g.moveTo(x + 136, y + 56); g.lineTo(x + 164, y + 84); g.moveTo(x + 164, y + 56); g.lineTo(x + 136, y + 84); } else { g.moveTo(x + 134, y + 70); g.lineTo(x + 146, y + 82); g.lineTo(x + 168, y + 58); } g.stroke();
+      g.fillStyle = '#fff'; g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 34; g.font = '800 ' + fs + 'px ' + FONT; while (g.measureText(it[k]).width > 260 && fs > 18) { fs -= 2; g.font = '800 ' + fs + 'px ' + FONT; } g.fillText(rtl ? iso(it[k]) : it[k], x + 150, y + 175); g.restore(); }
+  }
+  function tFlow(g, cx, cy, t, d, hc, rtl) {
+    const it = (d.items.length ? d.items : ['1', '2', '3']).slice(0, 4), n = it.length, step = 640 / n, ord = it.map((x, i) => i);
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) { const pos = rtl ? n - 1 - i : i, x = cx - 320 + step * (pos + 0.5), a = ease((t - 0.3 - i * 0.6) / 0.35); if (i < n - 1) { const nx = x + (rtl ? -step : step), p = ease((t - 0.55 - i * 0.6) / 0.35); g.strokeStyle = '#2b3a78'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + (rtl ? -34 : 34), cy - 30); g.lineTo(nx - (rtl ? -34 : 34), cy - 30); g.stroke(); g.strokeStyle = hc; g.beginPath(); g.moveTo(x + (rtl ? -34 : 34), cy - 30); g.lineTo(x + (rtl ? -34 : 34) + ((nx - (rtl ? -34 : 34)) - (x + (rtl ? -34 : 34))) * p, cy - 30); g.stroke(); }
+      if (a <= 0) continue; g.save(); g.globalAlpha = a; g.translate(x, cy - 30); g.scale(0.6 + 0.4 * a, 0.6 + 0.4 * a); g.fillStyle = '#10183a'; g.beginPath(); g.arc(0, 0, 36, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = hc; g.stroke(); g.fillStyle = hc; g.font = '900 32px ' + FONT; g.direction = 'ltr'; g.fillText(String(i + 1), 0, 2); g.restore();
+      g.save(); g.globalAlpha = a; g.fillStyle = '#fff'; g.direction = rtl ? 'rtl' : 'ltr'; let fs = 26; g.font = '700 ' + fs + 'px ' + FONT; while (g.measureText(it[i]).width > step - 14 && fs > 16) { fs -= 2; g.font = '700 ' + fs + 'px ' + FONT; } g.fillText(it[i], x, cy + 40); g.restore(); }
+    g.restore();
+  }
+  function tCta(g, cx, cy, t, d, hc, rtl) {
+    const a = back(t / 0.6), pu = 1 + 0.05 * Math.sin(t * 6), txt = d.items[0] || (rtl ? 'تابعني' : 'Follow');
+    g.save(); g.translate(cx, cy - 20); g.scale(a * pu, a * pu); g.font = '900 56px ' + FONT; g.direction = rtl ? 'rtl' : 'ltr'; const w = g.measureText(txt).width + 120;
+    g.shadowColor = hc; g.shadowBlur = 30; g.fillStyle = hc; rr(g, -w / 2, -50, w, 100, 50); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 4); g.restore();
+    g.save(); g.translate(cx, cy + 140); g.rotate(Math.sin(t * 8) * 0.25 * Math.max(0, 1 - (t % 2) / 1.2)); g.fillStyle = PAL.yellow; g.beginPath(); g.moveTo(-30, 20); g.quadraticCurveTo(-30, -30, 0, -34); g.quadraticCurveTo(30, -30, 30, 20); g.lineTo(38, 30); g.lineTo(-38, 30); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 40, 9, 0, 7); g.fill(); g.restore();
+  }
+  const T = { clock: tClock, counter: tCounter, checklist: tChecklist, shield: tShield, warning: tWarning, stamp: tStamp, terminal: tTerminal, key: tKey, servers: tServers, compare: tCompare, flow: tFlow, cta: tCta };
 
   // ---------- character ----------
   function character(g, cx, by, pose, t) {
@@ -110,8 +156,11 @@ const Toon = (() => {
     if (pose === 'worried') { brow(-24, -9); brow(24, 9); g.beginPath(); g.arc(0, -98, 13, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); const sy = -190 + ((t * 40) % 30); g.fillStyle = '#7dd3fc'; g.beginPath(); g.moveTo(66, sy - 14); g.quadraticCurveTo(80, sy + 4, 66, sy + 8); g.quadraticCurveTo(52, sy + 4, 66, sy - 14); g.fill(); }
     else if (pose === 'happy') { brow(-24, 0); brow(24, 0); g.fillStyle = '#7a2d2d'; g.beginPath(); g.arc(0, -112, 16, 0, Math.PI); g.fill(); }
     else if (pose === 'think') { brow(-24, 0); brow(24, 8); g.beginPath(); g.moveTo(-10, -108); g.lineTo(12, -112); g.stroke(); g.fillStyle = '#fff'; g.font = '900 44px ' + FONT; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText('?', 82, -170 + Math.sin(t * 4) * 5); }
-    else { brow(-24, 0); brow(24, 0); g.beginPath(); g.arc(0, -118, 14, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
-    if (pose === 'happy') { g.save(); g.translate(108, -50 - 6 * Math.sin(t * 5)); g.fillStyle = '#e8bf9a'; g.strokeStyle = '#6d5bd0'; g.lineWidth = 30; g.lineCap = 'round'; g.beginPath(); g.moveTo(-22, 40); g.lineTo(0, 0); g.stroke(); g.fillStyle = '#e8bf9a'; rr(g, -18, -18, 36, 30, 10); g.fill(); rr(g, -8, -44, 14, 34, 7); g.fill(); g.restore(); }
+    else if (!['shocked', 'excited', 'typing'].includes(pose)) { brow(-24, 0); brow(24, 0); g.beginPath(); g.arc(0, -118, 14, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+    if (pose === 'shocked') { g.fillStyle = '#fff'; for (const sx of [-24, 24]) { g.beginPath(); g.arc(sx, ey, 14, 0, 7); g.fill(); } g.fillStyle = '#1b1b2a'; for (const sx of [-24, 24]) { g.beginPath(); g.arc(sx, ey, 4, 0, 7); g.fill(); } brow(-24, 7); brow(24, -7); g.fillStyle = '#7a2d2d'; g.beginPath(); g.ellipse(0, -108, 9, 13, 0, 0, 7); g.fill(); }
+    if (pose === 'excited') { brow(-24, 0); brow(24, 0); g.fillStyle = '#7a2d2d'; g.beginPath(); g.arc(0, -114, 18, 0, Math.PI); g.fill(); g.fillStyle = '#ffd84a'; g.font = '900 30px ' + FONT; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText('\u2605', -84, -190 + Math.sin(t * 6) * 6); g.fillText('\u2605', 88, -176 + Math.cos(t * 6) * 6); }
+    if (pose === 'typing') { brow(-24, 0); brow(24, 0); g.beginPath(); g.arc(0, -116, 11, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); g.fillStyle = '#e8bf9a'; for (const sx of [-1, 1]) { g.beginPath(); g.arc(sx * (40 + 6 * Math.sin(t * 14 + sx)), -50 + 4 * Math.sin(t * 16 + sx * 2), 13, 0, 7); g.fill(); } }
+    for (const sg of (pose === 'excited' ? [1, -1] : pose === 'happy' ? [1] : [])) { g.save(); g.scale(sg, 1); g.translate(108, -50 - 6 * Math.sin(t * 5)); g.fillStyle = '#e8bf9a'; g.strokeStyle = '#6d5bd0'; g.lineWidth = 30; g.lineCap = 'round'; g.beginPath(); g.moveTo(-22, 40); g.lineTo(0, 0); g.stroke(); g.fillStyle = '#e8bf9a'; rr(g, -18, -18, 36, 30, 10); g.fill(); rr(g, -8, -44, 14, 34, 7); g.fill(); g.restore(); }
     // laptop
     g.fillStyle = '#c9ceda'; rr(g, -78, -48, 156, 50, 6); g.fill(); g.fillStyle = '#9aa1b5'; g.fillRect(-92, -2, 184, 8); g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(0, -22, 7, 0, 7); g.fill();
     g.restore();
@@ -125,6 +174,8 @@ const Toon = (() => {
   function frame(g, W, H, o) {
     const d = o.d, hc = PAL[TPL_COLOR[d.tpl] || 'cyan'], u = H / 1280, cw = 720, cx = cw / 2, rtl = o.rtl, t = o.t;
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1230'); bg.addColorStop(1, '#050816'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const tr = o.tr || 'none', te = ease(t / 0.3); g.save();
+    if (t < 0.3) { if (tr === 'slide') g.translate((rtl ? -1 : 1) * (1 - te) * W, 0); else if (tr === 'zoom') { g.translate(W / 2, H / 2); g.scale(1.15 - 0.15 * te, 1.15 - 0.15 * te); g.translate(-W / 2, -H / 2); g.globalAlpha = 0.4 + 0.6 * te; } }
     g.save(); g.translate((W - cw * u) / 2, 0); g.scale(u, u);
     const gl = g.createRadialGradient(cx, 560, 20, cx, 560, 380); gl.addColorStop(0, hc + '33'); gl.addColorStop(1, hc + '00'); g.fillStyle = gl; g.fillRect(-200, 150, cw + 400, 800);
     g.textBaseline = 'middle';
@@ -143,6 +194,8 @@ const Toon = (() => {
       g.fillStyle = 'rgba(0,0,0,.62)'; rr(g, cx - bw / 2, y0 - lh / 2 - 13, bw, bh, 22); g.fill();
       const hset = new Set(String(hs || '').split(/\s+/).map(norm).filter(Boolean)); lines.forEach((l, i) => richLine(g, l, hset, cx, y0 + i * lh, rtl, '#fff', hc, 0));
     }
+    g.restore();
+    if (t < 0.3 && tr === 'flash') { g.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - t / 0.3)).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
     g.restore();
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, W, 6); const pg = g.createLinearGradient(0, 0, W, 0); pg.addColorStop(0, PAL.cyan); pg.addColorStop(1, PAL.purple); g.fillStyle = pg; g.fillRect(0, 0, W * Math.min(1, Math.max(0, o.gp || 0)), 6);
   }
