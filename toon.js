@@ -11,6 +11,7 @@ const Toon = (() => {
   const norm = s => String(s).replace(/[^\p{L}\p{N}]/gu, '');
   const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 
+  const iso = s => String(s).replace(/[A-Za-z0-9_][A-Za-z0-9_.\-]*|\.[A-Za-z0-9_][A-Za-z0-9_.\-]*/g, m => '\u2066' + m + '\u2069');
   function measureWords(g, words) { return words.map(w => g.measureText(w).width); }
   function wrapWords(g, words, maxW, sp) {
     const lines = []; let cur = [], cw = 0;
@@ -67,7 +68,7 @@ const Toon = (() => {
       g.save(); g.globalAlpha = a; g.fillStyle = '#10183a'; rr(g, x0, y, 600, rh, 22); g.fill(); g.strokeStyle = '#2b3a78'; g.lineWidth = 2; g.stroke();
       const bx = rtl ? x0 + 600 - 52 : x0 + 52; g.fillStyle = hc; g.beginPath(); g.arc(bx, y + rh / 2, 26, 0, 7); g.fill(); g.fillStyle = '#06101f'; g.font = '900 30px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText(String(i + 1), bx, y + rh / 2 + 2);
       g.font = '700 34px ' + FONT; g.fillStyle = '#fff'; g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = rtl ? 'right' : 'left'; let fs = 34; while (g.measureText(it).width > 400 && fs > 20) { fs -= 2; g.font = '700 ' + fs + 'px ' + FONT; }
-      g.fillText(it, rtl ? bx - 44 : bx + 44, y + rh / 2 + 2); tCheck(g, rtl ? x0 + 44 : x0 + 556, y + rh / 2, (t - st - 0.35) / 0.4, PAL.green); g.restore();
+      g.fillText(rtl ? iso(it) : it, rtl ? bx - 44 : bx + 44, y + rh / 2 + 2); tCheck(g, rtl ? x0 + 44 : x0 + 556, y + rh / 2, (t - st - 0.35) / 0.4, PAL.green); g.restore();
     });
   }
   function tShield(g, cx, cy, t, d, hc, rtl) {
