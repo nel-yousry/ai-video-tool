@@ -81,7 +81,7 @@ document.addEventListener('visibilitychange', () => {
 
 async function mapLimit(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); }
 
-const curOpt = topic => ({ topic, lang: $('lang').value, n: +$('nscenes').value, style: $('style').value, tone: $('tone').value, voice: $('voice').value, hook: $('hook').checked, tags: +$('tags').value, titleStyle: $('titlestyle').value, emoji: $('emoji').value === '1', descLen: $('desclen').value, cta: $('cta').value === '1' });
+const curOpt = topic => ({ topic, lang: $('lang').value, n: +$('nscenes').value, style: $('style').value, tone: $('tone').value, voice: $('voice').value, hook: $('hook').checked, toon: $('mode').value === 'toon', tags: +$('tags').value, titleStyle: $('titlestyle').value, emoji: $('emoji').value === '1', descLen: $('desclen').value, cta: $('cta').value === '1' });
 function applyCfg() {
   Render.configure({ aspect: $('aspect').value, subOn: $('sub-on').value === '1', subSize: +$('sub-size').value, subColor: $('sub-color').value, subPos: +$('sub-pos').value, subBg: $('sub-bg').value, xf: +$('xf').value, motion: +$('motion').value, intro: $('intro').value.trim(), outro: $('outro').value.trim(), wm: $('wm').value.trim(), wmPos: $('wmpos').value, rate: +$('v-rate').value });
   Api.cfg.aspect = $('aspect').value; Api.cfg.tone = $('v-tone').value; Api.cfg.imgsrc = $('imgsrc').value;
@@ -92,7 +92,7 @@ async function produce(topic, keep) {
   await audioCtx().resume();
   step('script', 'on');
   const sc = await retry(() => Api.script(opt), 'السكريبت'); step('script', 'done'); bar(0.1);
-  project = { opt, title: sc.title || topic.slice(0, 80), description: sc.description, hashtags: sc.hashtags, scenes: sc.scenes.slice(0, opt.n).map(s => ({ text: s.narration, prompt: s.image_prompt, query: s.search_query })) };
+  project = { opt, title: sc.title || topic.slice(0, 80), description: sc.description, hashtags: sc.hashtags, scenes: sc.scenes.slice(0, opt.n).map(s => ({ text: s.narration, prompt: s.image_prompt, query: s.search_query, toon: s.toon })) };
   Draft.save(); renderScenes(); await generateAssets(); await assemble(keep);
 }
 async function retry(fn, what) { try { return await fn(); } catch (e) { log(what + ' فشل، بحاول مرة تانية: ' + e.message.slice(0, 80)); await new Promise(r => setTimeout(r, 4000)); return fn(); } }
@@ -123,6 +123,7 @@ $('btn-ideas').onclick = async () => {
 
 async function loadSceneImage(s, i) {
   s.vid = null;
+  if (s.toon) { applyCfg(); s.img = Render.fallbackCard(i); s.thumbSrc = Render.toonShot(s.toon, s.text, project.opt.lang !== 'en', 1.6, true).toDataURL('image/jpeg', 0.7); s.source = 'كرتون'; s.credit = ''; s.failed = false; s.dirtyImg = false; return updateScene(i); }
   if ($('useclip').checked && Keys.byService('coverr').length && s.query) {
     try {
       const c = await Api.clip(s.query, i);
@@ -166,7 +167,7 @@ async function assemble(keep) {
   if (outro && sc.length) sc[sc.length - 1].dur += 2.6;
   const out = await Render.build(sc, audioCtx(), rtl, p => bar(0.75 + 0.2 * p), { mood: $('music').value, vol: +$('musicvol').value / 100 });
   step('video', 'done'); step('thumb', 'on');
-  const th = Render.thumbnail(scenes[0].img, project.title, rtl);
+  const th = scenes[0].toon ? Render.toonShot(scenes[0].toon, '', rtl, 1.6, false) : Render.thumbnail(scenes[0].img, project.title, rtl);
   if (outUrl && !keep) URL.revokeObjectURL(outUrl);
   outUrl = URL.createObjectURL(out.blob);
   $('player').src = outUrl; const dl = $('dl-video'); dl.href = outUrl; dl.download = fname(project.title) + '.' + out.ext; dl.textContent = 'تحميل الفيديو (' + out.ext.toUpperCase() + ')';
@@ -194,7 +195,7 @@ function renderScenes() {
     const regen = h('button', { type: 'button' }, 'صورة جديدة');
     regen.addEventListener('click', async () => { regen.disabled = true; await loadSceneImage(s, i + Math.floor(Math.random() * 50)); regen.disabled = false; });
     const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
-    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.vid = null; s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; s.credit = ''; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
+    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { s.vid = null; s.toon = null; s.img = await Render.fileToImg(f); s.thumbSrc = s.img.src; s.source = 'من موبايلك'; s.credit = ''; updateScene(i); } catch { alert('الصورة مش مقبولة'); } up.value = ''; });
     const upv = h('input', { type: 'file', accept: 'video/mp4,video/webm,video/quicktime' });
     upv.addEventListener('change', async () => {
       const f = upv.files[0]; upv.value = ''; if (!f) return;
@@ -207,7 +208,7 @@ function renderScenes() {
         v.currentTime = 0.1; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500); });
         const cv = document.createElement('canvas'); cv.width = Render.W; cv.height = Render.H; const g = cv.getContext('2d'), k = Math.max(Render.W / v.videoWidth, Render.H / v.videoHeight), w = v.videoWidth * k, hh = v.videoHeight * k;
         g.drawImage(v, (Render.W - w) / 2, (Render.H - hh) / 2, w, hh);
-        s.vid = v; s.img = cv; s.thumbSrc = cv.toDataURL('image/jpeg', 0.7); s.source = 'فيديو من موبايلك'; s.credit = ''; s.failed = false; s.dirtyImg = false; updateScene(i);
+        s.vid = v; s.toon = null; s.img = cv; s.thumbSrc = cv.toDataURL('image/jpeg', 0.7); s.source = 'فيديو من موبايلك'; s.credit = ''; s.failed = false; s.dirtyImg = false; updateScene(i);
       } catch { alert('مقدرتش أفتح الفيديو ده. جرّب mp4 (H.264).'); }
     });
     box.append(h('div', { class: 'scene', 'data-i': i }, h('div', { class: 'pic' }, img, src), h('div', { class: 'col' }, ta, h('div', { class: 'btns' }, regen, h('label', {}, 'رفع صورة', up), h('label', {}, 'رفع فيديو', upv)))));
@@ -274,7 +275,7 @@ const Hist = (() => {
 // ---- draft / resume (text only, no keys, no media) ----
 const Draft = (() => {
   const LS = 'aivt_draft';
-  function save() { if (!project) return; try { localStorage.setItem(LS, JSON.stringify({ ts: Date.now(), opt: project.opt, title: project.title, description: project.description, hashtags: project.hashtags, scenes: project.scenes.map(s => ({ text: s.text, prompt: s.prompt, query: s.query })) })); } catch { } }
+  function save() { if (!project) return; try { localStorage.setItem(LS, JSON.stringify({ ts: Date.now(), opt: project.opt, title: project.title, description: project.description, hashtags: project.hashtags, scenes: project.scenes.map(s => ({ text: s.text, prompt: s.prompt, query: s.query, toon: s.toon })) })); } catch { } }
   const clear = () => localStorage.removeItem(LS);
   const get = () => { try { const v = JSON.parse(localStorage.getItem(LS) || 'null'); return v && Array.isArray(v.scenes) && v.scenes.length ? v : null; } catch { return null; } };
   function show() { const d = get(); $('s-draft').hidden = !d; if (d) $('draft-msg').textContent = 'في مسودة مكتوبة قبل كده: "' + String(d.title).slice(0, 60) + '". تكمّلها (الصور والصوت هيتولدوا تاني).'; }
@@ -282,7 +283,7 @@ const Draft = (() => {
   $('btn-draft-go').onclick = async () => {
     const d = get(); if (!d || busy) return;
     const cl = s => String(s || '');
-    project = { opt: { ...d.opt, voice: $('voice').value }, title: cl(d.title), description: cl(d.description), hashtags: (d.hashtags || []).map(cl), scenes: d.scenes.slice(0, 12).map(s => ({ text: cl(s.text).slice(0, 320), prompt: cl(s.prompt).slice(0, 400), query: cl(s.query).slice(0, 60) })) };
+    project = { opt: { ...d.opt, voice: $('voice').value }, title: cl(d.title), description: cl(d.description), hashtags: (d.hashtags || []).map(cl), scenes: d.scenes.slice(0, 12).map(s => ({ text: cl(s.text).slice(0, 320), prompt: cl(s.prompt).slice(0, 400), query: cl(s.query).slice(0, 60), toon: s.toon ? Api.cleanToon(s.toon) : undefined })) };
     $('topic').value = cl(d.opt && d.opt.topic).slice(0, 500);
     busy = true; refreshKeys(); $('s-draft').hidden = true; $('s-prog').hidden = false; $('steps').replaceChildren(); $('log').textContent = '';
     try { await audioCtx().resume(); renderScenes(); await generateAssets(); await assemble(false); } catch (e) { log('خطأ: ' + e.message); } finally { busy = false; refreshKeys(); }
@@ -341,7 +342,7 @@ $('btn-voice').onclick = async () => {
     'sub-on': 'إظهار أو إخفاء الكلام المكتوب على الفيديو.', 'sub-size': 'حجم خط الترجمة. الكبير أوضح على الموبايل.', 'sub-color': 'لون كلام الترجمة.', 'sub-pos': 'مكان الترجمة على الشاشة. خليها بعيد عن أزرار المنصة اللي تحت.', 'sub-bg': 'حدود غامقة حوالين الحروف، أو مربع شفاف ورا الكلام.',
     'v-tone': 'بتقول للصوت يقرا بإحساس معين، زي هادي أو حماسي.', 'v-rate': 'سرعة الكلام. الأسرع بيناسب الشورتس.', gap: 'الوقفة الصغيرة بعد كل مشهد.', mindur: 'لو المشهد قصير، نمدّه لحد المدة دي.',
     motion: 'حركة تقريب وإبعاد بطيئة على الصور عشان ماتبقاش ثابتة.', xf: 'طريقة الانتقال من مشهد للي بعده. القطع المباشر أسرع.',
-    aspect: '9:16 للشورتس والريلز وتيك توك، 1:1 للمربع، 16:9 ليوتيوب العادي.', imgsrc: 'تلقائي بيجرب الأحسن. ستوك بس يعني صور حقيقية. الذكاء الاصطناعي الأول بيجرب توليد الصور قبل.',
+    mode: 'كرتون شرح: خلفية غامقة وشخصية ورسمة متحركة لكل مشهد (ساعة، عداد، قايمة، درع...) وعنوان بكلمة ملونة. مفيش صور ولا فيديوهات حقيقية.', aspect: '9:16 للشورتس والريلز وتيك توك، 1:1 للمربع، 16:9 ليوتيوب العادي.', imgsrc: 'تلقائي بيجرب الأحسن. ستوك بس يعني صور حقيقية. الذكاء الاصطناعي الأول بيجرب توليد الصور قبل.',
     intro: 'كلمة قصيرة بتظهر في أول ثانيتين. سيبها فاضية لو مش عايزها.', outro: 'كلمة بتظهر في آخر ثانيتين، زي "تابعني". بتزود حوالي ثانيتين على الفيديو.', wm: 'اسم قناتك بيظهر صغير على الفيديو كله.', wmpos: 'مكان العلامة المائية.',
     titlestyle: 'أسلوب كتابة العنوان المقترح.', emoji: 'إضافة إيموجي واحد في العنوان.', desclen: 'طول الوصف المقترح.', cta: 'جملة في آخر الوصف بتطلب لايك وتعليق.', tags: 'عدد الهاشتاجات اللي هتتكتب.'
   };

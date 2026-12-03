@@ -140,6 +140,7 @@ const Render = (() => {
         let i = 0; while (i < scenes.length - 1 && now >= starts[i + 1]) i++;
         const s = scenes[i], p = Math.min(1, Math.max(0, (now - starts[i]) / s.dur));
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+        if (s.toon && !s.vid) { Toon.frame(g, W, H, { d: s.toon, t: now - starts[i], gp: now / total, rtl, brand: CFG.wm, sub: chunks(s.text)[Math.min(chunks(s.text).length - 1, Math.floor(p * chunks(s.text).length))], subOn: CFG.subOn }); } else {
         const XF = CFG.xf, left = starts[i] + s.dur - now, nx = scenes[i + 1];
         const vid = x => { if (!x.vid) return false; if (x.vid.paused) { try { x.vid.currentTime = 0; x.vid.play().catch(() => { }); } catch { } } return x.vid.readyState >= 2; };
         const layer = (x, k, pp) => { if (vid(x)) drawCover(g, x.vid, 1.0, 0, 0); else drawMove(g, x.img, k, pp); };
@@ -149,6 +150,7 @@ const Render = (() => {
         const gr = g.createLinearGradient(0, H * 0.5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, H * 0.5, W, H * 0.5);
         const ch = chunks(s.text), k = Math.min(ch.length - 1, Math.floor(p * ch.length));
         if (now >= starts[i] - 0.05 && now < starts[i] + s.dur) drawSub(g, ch[k], rtl, HOOK && i === 0 && now < 3.2);
+        }
         if (CFG.intro && now < 2.4) card(g, CFG.intro, rtl, 0.30, Math.min(1, (2.4 - now) / 0.5, now / 0.2 + 0.01));
         if (CFG.outro && now > total - 0.4 - 2.4 && now < total - 0.2) card(g, CFG.outro, rtl, 0.45, Math.min(1, (now - (total - 2.8)) / 0.4));
         watermark(g); aiBadge(g);
@@ -163,6 +165,10 @@ const Render = (() => {
     return { blob: new Blob(parts, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm' };
   }
 
+  function toonShot(d, text, rtl, t, small) {
+    const c = document.createElement('canvas'); c.width = small ? Math.round(W / 3) : W; c.height = small ? Math.round(H / 3) : H; const g = c.getContext('2d'); if (small) g.scale(1 / 3, 1 / 3);
+    Toon.frame(g, W, H, { d, t, gp: 0, rtl, brand: CFG.wm, sub: small ? '' : chunks(text)[0], subOn: CFG.subOn }); aiBadge(g); return c;
+  }
   function thumbnail(img, title, rtl) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     drawCover(g, img, 1.05, 0);
@@ -173,5 +179,5 @@ const Render = (() => {
     lines.forEach((l, i) => { g.strokeText(l, W / 2, y0 + i * lh); g.fillText(l, W / 2, y0 + i * lh); });
     return c;
   }
-  return { configure, setHook, setLabel, fileToImg, loadImg, decodeVoice, pcmToBuffer, fallbackCard, build, thumbnail, get W() { return W; }, get H() { return H; } };
+  return { configure, setHook, setLabel, fileToImg, loadImg, decodeVoice, pcmToBuffer, fallbackCard, build, thumbnail, toonShot, get W() { return W; }, get H() { return H; } };
 })();
