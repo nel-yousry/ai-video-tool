@@ -50,9 +50,9 @@ $('storepass').addEventListener('input', () => { const n = $('storepass').value.
 $('btn-save').onclick = async () => {
   const p = $('storepass').value;
   if (p.length < 8) { $('passhint').textContent = 'كلمة السر لازم 8 حروف على الأقل.'; $('passhint').className = 'hint errc'; return; }
-  const b = $('btn-save'); b.disabled = true; b.textContent = 'بيتشفر...';
+  const b = $('btn-save'), bl = b.querySelector('.bl'); b.disabled = true; bl.textContent = 'بيتشفر...';
   try { await Keys.setPassphrase(p); $('storepass').value = ''; $('passhint').textContent = 'اتحفظت ✓ هتحتاج الكلمة دي كل ما تفتح الأداة.'; $('passhint').className = 'hint okc'; } catch { $('passhint').textContent = 'حصلت مشكلة في الحفظ.'; $('passhint').className = 'hint errc'; }
-  b.textContent = '🔐 حفظ وتشفير المفاتيح'; refreshKeys();
+  bl.textContent = 'حفظ وتشفير المفاتيح'; refreshKeys();
 };
 $('xlsx').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -306,14 +306,14 @@ setInterval(renderUsage, 5000);
 // ---- voice preview ----
 const prevCache = {};
 $('btn-voice').onclick = async () => {
-  const b = $('btn-voice'), v = $('voice').value, lang = $('lang').value, k = v + lang; b.disabled = true; const old = b.textContent; b.textContent = 'بيجهّز...';
+  const b = $('btn-voice'), bl = b.querySelector('.bl'), v = $('voice').value, lang = $('lang').value, k = v + lang; b.disabled = true; const old = bl.textContent; bl.textContent = 'بيجهّز...';
   try {
     const text = lang === 'en' ? 'Hi there, this is how I sound in your video. What do you think?' : 'أهلا بيك، ده صوتي في الفيديو بتاعك. إيه رأيك؟';
     await audioCtx().resume();
     if (!prevCache[k]) prevCache[k] = await Render.decodeVoice(audioCtx(), await Api.tts(text, v, lang));
     const src = audioCtx().createBufferSource(); src.buffer = prevCache[k]; src.connect(audioCtx().destination); src.start();
   } catch (e) { alert('ماقدرتش أسمّع: ' + Keys.scrub(e.message).slice(0, 100)); }
-  b.disabled = false; b.textContent = old;
+  b.disabled = false; bl.textContent = old;
 };
 
 // ---- remember non-secret preferences (generic: every [data-pref] control) ----
